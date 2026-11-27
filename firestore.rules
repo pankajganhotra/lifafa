@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function event(eventId) { return get(/databases/$(database)/documents/events/$(eventId)).data; }
+    function isOwner(eventId) { return signedIn() && event(eventId).ownerUid == request.auth.uid; }
+    function isHost(eventId) {
+      return signedIn() && (event(eventId).ownerUid == request.auth.uid || request.auth.uid in event(eventId).coHostUids);
+    }
+
+    // The only thing guests can read. Written by Cloud Functions alone.
+    match /publicSnapshots/{code} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /events/{eventId} {
+      allow read: if isHost(eventId);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.coHostUids is list;
+      // Owner edits anything except ownership; co-hosts edit details but never the UPI ID or co-host list.
+      allow update: if isOwner(eventId) && request.resource.data.ownerUid == resource.data.ownerUid
+        || isHost(eventId) && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['title', 'coupleNames', 'date', 'thankYou', 'showTotals', 'status']);
+      allow delete: if isOwner(eventId);
+
+      match /goals/{goalId} {
+        allow read: if isHost(eventId);
+        // confirmedPaise is maintained by Functions only.
+        allow create: if isHost(eventId) && request.resource.data.confirmedPaise == 0;
+        allow update: if isHost(eventId) && request.resource.data.confirmedPaise == resource.data.confirmedPaise;
+        allow delete: if isHost(eventId);
+      }
+
+      match /contributions/{id} {
+        allow read: if isHost(eventId);
+        // Hosts may add cash or gift entries by hand; UPI pledges come only through the pledge Function.
+        allow create: if isHost(eventId) && request.resource.data.channel in ['cash', 'gift']
+          && request.resource.data.status == 'pending';
+        // Status changes go through the confirm/reject callable so totals stay exact.
+        allow update, delete: if false;
+      }
+    }
+
+    match /rateLimits/{key} { allow read, write: if false; }
+  }
+}

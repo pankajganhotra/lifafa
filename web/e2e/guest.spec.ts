@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+const DEMO = "/DEM0WED01";
+
+test("shows the couple, goals as percentages and never rupee totals", async ({ page }) => {
+  await page.goto(DEMO);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aisha & Kabir");
+  await expect(page.getByText("Wedding · 14 February 2027")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Honeymoon in Europe, 8% funded" })).toBeVisible();
+  await expect(page.getByText("Fully funded")).toBeVisible();
+  const goalsText = await page.locator("ul").first().innerText();
+  expect(goalsText).not.toMatch(/₹/);
+});
+
+test("a fully funded goal is not offered as a choice", async ({ page }) => {
+  await page.goto(DEMO);
+  await expect(page.getByRole("button", { name: "A sofa we both like" })).toHaveCount(0);
+});
+
+test("phone: Pay with UPI carries the exact upi:// link", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone");
+  await page.goto(DEMO);
+  await page.getByRole("button", { name: "₹2,100" }).click();
+  const pay = page.getByRole("link", { name: "Pay ₹2,100 with UPI" });
+  await expect(pay).toHaveAttribute(
+    "href",
+    "upi://pay?pa=demo%40okaxis&pn=Kabir%20Mehta&am=2100.00&tn=Shagun%20for%20Aisha%20%26%20Kabir&cu=INR",
+  );
+});
+
+test("desktop: shows a UPI QR instead of a deep link", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
+  await page.goto(DEMO);
+  await expect(page.locator("svg").filter({ has: page.locator("path") }).last()).toBeVisible();
+  await expect(page.getByText(/Scan with any UPI app/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /with UPI/ })).toHaveCount(0);
+});
+
+test("I've paid needs a name, then thanks the guest", async ({ page }, info) => {
+  await page.goto(DEMO);
+  if (info.project.name === "phone") {
+    const pay = page.getByRole("link", { name: /with UPI/ });
+    await pay.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault())); // stay on the page, no UPI app in tests
+    await pay.click();
+  }
+  await page.getByRole("button", { name: "I've paid" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /Add your name/ })).toBeVisible();
+  await page.getByLabel("Your name").fill("Sunita Aunty");
+  await page.getByRole("button", { name: "I've paid" }).click();
+  await expect(page).toHaveURL(/\/DEM0WED01\/thanks$/);
+  await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();
+});
+
+test("an unknown code gets a friendly not-found page", async ({ page }) => {
+  const res = await page.goto("/ZZZZZZZZZ");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "This wishlist isn’t here" })).toBeVisible();
+});

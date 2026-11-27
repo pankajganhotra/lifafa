@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* A wedding card, not a payments app: warm paper, ink, one kumkum accent, a leaf green for "done". */
+:root {
+  --paper: #f6efe3;
+  --paper-2: #efe5d4;
+  --card: #fbf7f0;
+  --ink: #2a1c12;
+  --ink-soft: #5c4a3c;
+  --rule: #dccdb6;
+  --accent: #9e2a2b;
+  --accent-ink: #fff8f2;
+  --done: #3c6a3a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-done: var(--done);
+  --font-display: var(--font-gloock);
+  --font-sans: var(--font-hanken);
+}
+
+body { background: var(--paper); color: var(--ink); }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.press { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar { transform-origin: left; animation: grow 900ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .press, .bar { transition: none; animation: none; }
+}

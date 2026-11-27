@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { upiLink, isValidVpa, chipAmounts, rupeesLabel } from "../lib/upi";
+
+describe("isValidVpa", () => {
+  it("accepts handle@bank ids", () => {
+    for (const v of ["kabir@okaxis", "kabir.mehta@ybl", "98765@paytm"]) expect(isValidVpa(v)).toBe(true);
+  });
+  it("rejects malformed ids", () => {
+    for (const v of ["kabir", "@okaxis", "ka@b@c", "k@", "a b@okaxis", "x".repeat(60) + "@ok"]) expect(isValidVpa(v)).toBe(false);
+  });
+});
+
+describe("upiLink", () => {
+  it("builds the exact upi:// payload", () => {
+    expect(upiLink({ vpa: "kabir@okaxis", payeeName: "Kabir Mehta", amountPaise: 110000, note: "Shagun for Aisha & Kabir" }))
+      .toBe("upi://pay?pa=kabir%40okaxis&pn=Kabir%20Mehta&am=1100.00&tn=Shagun%20for%20Aisha%20%26%20Kabir&cu=INR");
+  });
+  it("trims the note to 50 characters", () => {
+    const link = upiLink({ vpa: "ab@okaxis", payeeName: "A", amountPaise: 100, note: "x".repeat(80) });
+    expect(decodeURIComponent(new URL(link.replace("upi://", "https://u/")).searchParams.get("tn")!)).toHaveLength(50);
+  });
+  it("refuses an invalid VPA instead of building a link", () => {
+    expect(() => upiLink({ vpa: "nope", payeeName: "A", amountPaise: 100, note: "" })).toThrow();
+  });
+});
+
+describe("chips", () => {
+  it("are the shagun amounts ending in one", () => {
+    expect(chipAmounts.map(rupeesLabel)).toEqual(["₹501", "₹1,100", "₹2,100", "₹5,100"]);
+  });
+});
