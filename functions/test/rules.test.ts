@@ -6,6 +6,7 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 // Runs only against the Firestore emulator (CI: `firebase emulators:exec`).
 const run = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
 let env: RulesTestEnvironment;
+const snap = { eventId: "e1", shareCode: "K7Q2M9XPA", coupleNames: "A & K", status: "live", goals: [{ id: "g1", title: "Honeymoon", icon: "plane", pctFunded: 8 }] };
 
 run("firestore rules", () => {
   beforeAll(async () => {
@@ -16,40 +17,41 @@ run("firestore rules", () => {
     await env.clearFirestore();
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, "events/e1"), { ownerUid: "owner", coHostUids: ["cohost"], vpa: "kabir@okaxis", title: "A & K" });
+      await setDoc(doc(db, "events/e1"), { ownerUid: "owner", coHostUids: ["cohost"], vpa: "kabir@okaxis", title: "A & K", shareCode: "K7Q2M9XPA" });
       await setDoc(doc(db, "events/e1/goals/g1"), { title: "Honeymoon", targetPaise: 100, confirmedPaise: 0 });
-      await setDoc(doc(db, "events/e1/contributions/c1"), { guestName: "S", amountPaise: 100, status: "pending", channel: "upi" });
-      await setDoc(doc(db, "publicSnapshots/K7Q2M9XPA"), { coupleNames: "A & K", goals: [] });
+      await setDoc(doc(db, "events/e1/contributions/c1"), { guestName: "S", amountPaise: 100, status: "confirmed", channel: "upi" });
     });
   });
 
   const as = (uid: string | null) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 
-  it("anyone reads a public snapshot; nobody writes one", async () => {
+  it("the owner publishes the snapshot for their own share code; anyone reads it", async () => {
+    await assertSucceeds(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), snap));
     await assertSucceeds(getDoc(doc(as(null), "publicSnapshots/K7Q2M9XPA")));
-    await assertFails(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), { coupleNames: "x" }));
+  });
+  it("nobody else writes it, and not under another code", async () => {
+    await assertFails(setDoc(doc(as("cohost"), "publicSnapshots/K7Q2M9XPA"), snap));
+    await assertFails(setDoc(doc(as("stranger"), "publicSnapshots/K7Q2M9XPA"), snap));
+    await assertFails(setDoc(doc(as("owner"), "publicSnapshots/ZZZZZZZZZ"), { ...snap, shareCode: "ZZZZZZZZZ" }));
+  });
+  it("the snapshot cannot carry extra fields such as guest names", async () => {
+    await assertFails(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), { ...snap, guests: ["Sunita"] }));
   });
   it("strangers read nothing under events", async () => {
     await assertFails(getDoc(doc(as("stranger"), "events/e1")));
     await assertFails(getDoc(doc(as("stranger"), "events/e1/contributions/c1")));
     await assertFails(getDoc(doc(as(null), "events/e1/goals/g1")));
   });
-  it("owner and co-host read the register", async () => {
-    await assertSucceeds(getDoc(doc(as("owner"), "events/e1/contributions/c1")));
+  it("hosts keep the register by hand", async () => {
     await assertSucceeds(getDoc(doc(as("cohost"), "events/e1/contributions/c1")));
+    await assertSucceeds(setDoc(doc(as("cohost"), "events/e1/contributions/c2"), { channel: "cash", status: "confirmed", guestName: "Mama", amountPaise: 110000 }));
+    await assertSucceeds(updateDoc(doc(as("owner"), "events/e1/contributions/c1"), { status: "confirmed", amountPaise: 210000 }));
+    await assertSucceeds(deleteDoc(doc(as("owner"), "events/e1/contributions/c1")));
+    await assertFails(setDoc(doc(as("stranger"), "events/e1/contributions/c3"), { channel: "upi", status: "confirmed", guestName: "X", amountPaise: 100 }));
   });
   it("a co-host cannot change the UPI ID; the owner can", async () => {
     await assertFails(updateDoc(doc(as("cohost"), "events/e1"), { vpa: "thief@ybl" }));
     await assertSucceeds(updateDoc(doc(as("cohost"), "events/e1"), { title: "Aisha & Kabir" }));
     await assertSucceeds(updateDoc(doc(as("owner"), "events/e1"), { vpa: "kabir@ybl" }));
-  });
-  it("nobody edits contribution status or goal totals from a client", async () => {
-    await assertFails(updateDoc(doc(as("owner"), "events/e1/contributions/c1"), { status: "confirmed" }));
-    await assertFails(deleteDoc(doc(as("owner"), "events/e1/contributions/c1")));
-    await assertFails(updateDoc(doc(as("owner"), "events/e1/goals/g1"), { confirmedPaise: 999 }));
-  });
-  it("hosts may add cash entries but not UPI pledges", async () => {
-    await assertSucceeds(setDoc(doc(as("cohost"), "events/e1/contributions/c2"), { channel: "cash", status: "pending", guestName: "Mama", amountPaise: 110000 }));
-    await assertFails(setDoc(doc(as("cohost"), "events/e1/contributions/c3"), { channel: "upi", status: "pending", guestName: "X", amountPaise: 100 }));
   });
 });

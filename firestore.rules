@@ -8,10 +8,17 @@ service cloud.firestore {
       return signedIn() && (event(eventId).ownerUid == request.auth.uid || request.auth.uid in event(eventId).coHostUids);
     }
 
-    // The only thing guests can read. Written by Cloud Functions alone.
+    // The only thing guests can read. No server: the couple's app publishes it, and only the owner of
+    // the event whose share code this is may write it, with a fixed set of fields (no names or amounts).
     match /publicSnapshots/{code} {
       allow read: if true;
-      allow write: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.eventId is string
+        && isOwner(request.resource.data.eventId)
+        && event(request.resource.data.eventId).shareCode == code
+        && request.resource.data.keys().hasOnly(['eventId', 'shareCode', 'title', 'coupleNames', 'type', 'date',
+             'vpa', 'payeeName', 'status', 'thankYou', 'goals', 'updatedAt']);
+      allow delete: if signedIn() && isOwner(resource.data.eventId);
     }
 
     match /events/{eventId} {
@@ -25,23 +32,16 @@ service cloud.firestore {
       allow delete: if isOwner(eventId);
 
       match /goals/{goalId} {
-        allow read: if isHost(eventId);
-        // confirmedPaise is maintained by Functions only.
-        allow create: if isHost(eventId) && request.resource.data.confirmedPaise == 0;
-        allow update: if isHost(eventId) && request.resource.data.confirmedPaise == resource.data.confirmedPaise;
-        allow delete: if isHost(eventId);
+        allow read, write: if isHost(eventId);
       }
 
+      // The shagun register: kept by hand by the couple and co-hosts (UPI, cash or gifts).
       match /contributions/{id} {
-        allow read: if isHost(eventId);
-        // Hosts may add cash or gift entries by hand; UPI pledges come only through the pledge Function.
-        allow create: if isHost(eventId) && request.resource.data.channel in ['cash', 'gift']
-          && request.resource.data.status == 'pending';
-        // Status changes go through the confirm/reject callable so totals stay exact.
-        allow update, delete: if false;
+        allow read, delete: if isHost(eventId);
+        allow create, update: if isHost(eventId)
+          && request.resource.data.channel in ['upi', 'cash', 'gift']
+          && request.resource.data.amountPaise is int && request.resource.data.amountPaise >= 0;
       }
     }
-
-    match /rateLimits/{key} { allow read, write: if false; }
   }
 }

@@ -10,7 +10,7 @@ export default async function Thanks(props: PageProps<"/[code]/thanks">) {
       {snap.thankYou && <p className="mt-6 text-xl leading-8">&ldquo;{snap.thankYou}&rdquo;</p>}
       <p className="mt-3 text-ink-soft">{snap.coupleNames}</p>
       <p className="mt-10 text-sm leading-6 text-ink-soft">
-        They&rsquo;ll see your name and blessing once they match your payment in their UPI app.
+        They&rsquo;ll see your shagun, and your name if you added it, in their UPI app.
       </p>
     </main>
   );

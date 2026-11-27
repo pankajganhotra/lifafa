@@ -2,14 +2,15 @@ import type { EventDoc, GoalDoc } from "./types.js";
 
 export interface PublicGoal { id: string; title: string; icon: string; pctFunded: number; confirmedPaise?: number; targetPaise?: number }
 export interface PublicSnapshot {
-  shareCode: string; title: string; coupleNames: string; type: string; date: string;
+  eventId: string; shareCode: string; title: string; coupleNames: string; type: string; date: string;
   vpa: string; payeeName: string; status: string; thankYou: string; goals: PublicGoal[];
 }
 
-// The only document guests can read. Whitelisted fields: never guest names, messages or
-// per-guest amounts; goal totals only when the couple switched them on.
+// The only document guests can read; the couple's app writes it (Firestore rules allow exactly these
+// fields). Never guest names, messages or per-guest amounts; goal totals only when the couple switched them on.
 export function buildSnapshot(event: EventDoc, goals: GoalDoc[]): PublicSnapshot {
   return {
+    eventId: event.id,
     shareCode: event.shareCode,
     title: event.title ?? "",
     coupleNames: event.coupleNames ?? "",
