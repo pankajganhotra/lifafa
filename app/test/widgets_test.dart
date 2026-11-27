@@ -1,0 +1,125 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifafa/data/repo.dart';
+import 'package:lifafa/domain/models.dart';
+import 'package:lifafa/providers.dart';
+import 'package:lifafa/ui/editors.dart';
+import 'package:lifafa/ui/event_screen.dart';
+import 'package:lifafa/ui/register_screen.dart';
+import 'package:lifafa/ui/theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  late FakeFirebaseFirestore db;
+  late LifafaRepo repo;
+  late String id;
+
+  setUp(() async {
+    db = FakeFirebaseFirestore();
+    repo = LifafaRepo(db);
+    id = await repo.createEvent(uid: 'u1', type: 'wedding');
+  });
+
+  Future<void> pump(WidgetTester t, Widget child) async {
+    t.view.physicalSize = const Size(1080, 2400); // a tall phone, so the whole checklist is on screen
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ProviderScope(
+      overrides: [repoProvider.overrideWithValue(repo), uidProvider.overrideWith((ref) => Stream.value('u1'))],
+      child: MaterialApp(theme: lifafaTheme(), home: child),
+    ));
+    await t.pumpAndSettle();
+  }
+
+  FilledButton goLive(WidgetTester t) => t.widget<FilledButton>(find.byKey(const Key('go-live')));
+
+  group('missingForLive', () {
+    LifafaEvent ev({String vpa = 'a.k@okaxis', bool tested = true}) => LifafaEvent(
+        id: 'e', ownerUid: 'u', shareCode: 'X', coupleNames: 'A & K', vpa: vpa, payeeName: 'Aisha', upiTested: tested);
+    final g = [Goal(id: 'g', title: 'Sofa', targetPaise: 1000000)];
+    test('ready only with names, goals, a valid UPI ID and a passed ₹1 test', () {
+      expect(missingForLive(ev(), g), isEmpty);
+      expect(missingForLive(ev(tested: false), g), ['Send yourself ₹1 to test the UPI ID']);
+      expect(missingForLive(ev(vpa: 'bad'), g), ['Add your UPI ID']);
+      expect(missingForLive(ev(), []), ['Add at least one goal']);
+    });
+  });
+
+  testWidgets('Go live stays disabled until the UPI ID is tested', (t) async {
+    await repo.updateEvent(id, {'coupleNames': 'Aisha & Kabir', 'vpa': 'a.k@okaxis', 'payeeName': 'Aisha Khan'});
+    await repo.saveGoals(id, [Goal(id: '', title: 'Honeymoon', targetPaise: 1000000)]);
+    await pump(t, EventScreen(eventId: id));
+    expect(find.text('Send yourself ₹1 to test the UPI ID'), findsOneWidget);
+    expect(goLive(t).onPressed, isNull);
+
+    await repo.updateEvent(id, {'upiTested': true});
+    await t.pumpAndSettle();
+    expect(goLive(t).onPressed, isNotNull);
+    await t.tap(find.byKey(const Key('go-live')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Your wishlist is live'), findsOneWidget);
+    final code = LifafaEvent.fromDoc(await db.collection('events').doc(id).get()).shareCode;
+    expect((await db.collection('publicSnapshots').doc(code).get()).exists, isTrue);
+  });
+
+  testWidgets('UPI test checkbox cannot be ticked before paying the ₹1', (t) async {
+    final e = LifafaEvent.fromDoc(await db.collection('events').doc(id).get());
+    await pump(t, UpiSetup(event: e));
+    await t.enterText(find.byKey(const Key('vpa')), 'a.k@okaxis');
+    await t.enterText(find.byKey(const Key('payee')), 'Aisha Khan');
+    await t.pump();
+    expect(t.widget<CheckboxListTile>(find.byKey(const Key('tested'))).onChanged, isNull);
+  });
+
+  testWidgets('Share tab is locked while the wishlist is a draft', (t) async {
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.text('Share'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('share-locked')), findsOneWidget);
+  });
+
+  test('goal validation', () {
+    expect(validateGoals([]), ['Add at least one goal']);
+    expect(validateGoals([(title: 'Sofa', target: '50,000')]), isEmpty);
+    expect(validateGoals([(title: '', target: '4,000')]), ['Goal 1 needs a name', 'Goal 1: The amount must be at least ₹5,000']);
+    expect(validateGoals(List.filled(7, (title: 'x', target: '10000'))), contains('At most 6 goals'));
+    expect(validateGoals([(title: 'x' * 41, target: '10000')]).single, contains('longer than 40'));
+  });
+
+  testWidgets('Register: add an entry, delete it, undo restores it', (t) async {
+    await repo.saveGoals(id, [Goal(id: '', title: 'Honeymoon', targetPaise: 1000000)]);
+    final e = LifafaEvent.fromDoc(await db.collection('events').doc(id).get());
+    final goals = await repo.goals(id).first;
+    await pump(t, Scaffold(body: RegisterScreen(event: e, goals: goals)));
+
+    await t.tap(find.byKey(const Key('add-entry')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('entry-name')), 'Rohit Sharma');
+    await t.enterText(find.byKey(const Key('entry-amount')), '1,100');
+    await t.tap(find.byKey(const Key('entry-save')));
+    await t.pumpAndSettle();
+    expect(find.text('Rohit Sharma'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('register-total'))).data, '₹1,100');
+    expect((await repo.goals(id).first).single.confirmedPaise, 110000);
+
+    await t.drag(find.text('Rohit Sharma'), const Offset(-500, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Rohit Sharma'), findsNothing);
+    expect((await repo.goals(id).first).single.confirmedPaise, 0);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(find.text('Rohit Sharma'), findsOneWidget);
+    expect((await repo.goals(id).first).single.confirmedPaise, 110000);
+  });
+
+  test('CSV export escapes and totals in rupees', () {
+    final at = DateTime(2027, 2, 14);
+    final csv = registerCsv([
+      Contribution(id: '1', guestName: 'Sharma, Rohit', channel: 'upi', amountPaise: 110000, goalId: 'g', note: 'Best "wishes"', receivedAt: at),
+      Contribution(id: '2', guestName: 'Meena', channel: 'gift', amountPaise: 0, receivedAt: at),
+    ], [Goal(id: 'g', title: 'Honeymoon', targetPaise: 1)]);
+    expect(csv.split('\n')[1], '"Sharma, Rohit",UPI,1100.00,Honeymoon,"Best ""wishes""",2027-02-14');
+    expect(csv.split('\n')[2], 'Meena,Gift,0.00,,,2027-02-14');
+  });
+}
