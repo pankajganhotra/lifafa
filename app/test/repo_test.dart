@@ -77,4 +77,21 @@ void main() {
     expect((await db.collection('publicSnapshots').doc(code).get()).exists, isFalse);
     expect((await db.collection('events').doc(id).collection('goals').get()).docs, isEmpty);
   });
+
+  test('deleteAccount removes every wishlist the user owns, with goals, register and guest page, and no one else\'s', () async {
+    await repo.setStatus(id, 'live');
+    await repo.addEntry(id, Contribution(id: '', guestName: 'Rohit', channel: 'upi', amountPaise: 110000, receivedAt: DateTime(2027, 2, 14)));
+    final second = await repo.createEvent(uid: 'u1', type: 'housewarming');
+    final other = await repo.createEvent(uid: 'u2', type: 'wedding');
+    final code = (await event()).shareCode;
+
+    await repo.deleteAccount('u1');
+
+    expect((await db.collection('events').where('ownerUid', isEqualTo: 'u1').get()).docs, isEmpty);
+    expect((await db.collection('events').doc(second).get()).exists, isFalse);
+    expect((await db.collection('events').doc(id).collection('goals').get()).docs, isEmpty);
+    expect((await db.collection('events').doc(id).collection('contributions').get()).docs, isEmpty);
+    expect((await db.collection('publicSnapshots').doc(code).get()).exists, isFalse);
+    expect((await db.collection('events').doc(other).get()).exists, isTrue);
+  });
 }

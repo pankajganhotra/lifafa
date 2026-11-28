@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifafa/data/repo.dart';
 import 'package:lifafa/domain/models.dart';
 import 'package:lifafa/providers.dart';
+import 'package:lifafa/ui/app.dart';
 import 'package:lifafa/ui/editors.dart';
 import 'package:lifafa/ui/event_screen.dart';
 import 'package:lifafa/ui/register_screen.dart';
@@ -122,4 +123,43 @@ void main() {
     expect(csv.split('\n')[1], '"Sharma, Rohit",UPI,1100.00,Honeymoon,"Best ""wishes""",2027-02-14');
     expect(csv.split('\n')[2], 'Meena,Gift,0.00,,,2027-02-14');
   });
+
+  testWidgets('Delete account needs DELETE typed, then removes the wishlists and signs out', (t) async {
+    final auth = _FakeAuth();
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        repoProvider.overrideWithValue(repo),
+        uidProvider.overrideWith((ref) => Stream.value('u1')),
+        authActionsProvider.overrideWithValue(auth),
+      ],
+      child: MaterialApp(theme: lifafaTheme(), home: const HomeScreen(uid: 'u1')),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Account'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete account'));
+    await t.pumpAndSettle();
+
+    Finder confirm() => find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete'));
+    ButtonStyleButton btn() => t.widget<ButtonStyleButton>(find.ancestor(of: confirm(), matching: find.bySubtype<ButtonStyleButton>()));
+    expect(btn().onPressed, isNull);
+    await t.enterText(find.byKey(const Key('confirmDelete')), 'DELETE');
+    await t.pump();
+    await t.tap(confirm());
+    await t.pumpAndSettle();
+
+    expect((await db.collection('events').where('ownerUid', isEqualTo: 'u1').get()).docs, isEmpty);
+    expect(auth.calls, ['deleteUser', 'signOut']);
+  });
+}
+
+class _FakeAuth implements AuthActions {
+  final calls = <String>[];
+  @override
+  Future<void> deleteUser() async => calls.add('deleteUser');
+  @override
+  Future<void> signOut() async => calls.add('signOut');
 }

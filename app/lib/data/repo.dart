@@ -114,6 +114,13 @@ class LifafaRepo {
   }
 
   /// Removes the event, its goals and register, and its public page.
+  /// Deletes every wishlist [uid] owns (goals, register and guest page included). The caller deletes the Auth user.
+  Future<void> deleteAccount(String uid) async {
+    for (final d in (await _events.where('ownerUid', isEqualTo: uid).get()).docs) {
+      await deleteEvent(d.id);
+    }
+  }
+
   Future<void> deleteEvent(String eventId) async {
     final e = LifafaEvent.fromDoc(await _events.doc(eventId).get());
     final batch = db.batch();
