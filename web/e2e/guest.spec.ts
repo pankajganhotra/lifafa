@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const DEMO = "/DEM0WED01";
+const DEMO = "/lifafa/DEM0WED01";
 
 test("shows the couple, goals as percentages and never rupee totals", async ({ page }) => {
   await page.goto(DEMO);
@@ -59,7 +59,7 @@ test("Done leads to the thank-you page and nothing is sent anywhere", async ({ p
 });
 
 test("an unknown code gets a friendly not-found page", async ({ page }) => {
-  const res = await page.goto("/ZZZZZZZZZ");
+  const res = await page.goto("/lifafa/ZZZZZZZZZ");
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This wishlist isn’t here" })).toBeVisible();
 });

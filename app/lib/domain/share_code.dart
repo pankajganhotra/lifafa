@@ -3,7 +3,7 @@ import 'dart:math';
 // Crockford base32: no I, L, O or U, so codes read aloud or typed from a card don't get confused.
 const shareCodeAlphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const shareCodeLength = 9;
-const guestOrigin = 'https://lifafa.thevibecoder.co.in';
+const guestOrigin = 'https://www.thevibecoder.co.in/lifafa';
 
 final _rng = Random.secure();
 

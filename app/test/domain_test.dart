@@ -107,7 +107,7 @@ void main() {
       final t = shareText(ev(), shareUrl('ABCDEFGH1'));
       expect(t, contains('Aisha & Kabir'));
       expect(t, contains('14 Feb 2027'));
-      expect(t, contains('https://lifafa.thevibecoder.co.in/ABCDEFGH1'));
+      expect(t, contains('https://www.thevibecoder.co.in/lifafa/ABCDEFGH1'));
       expect(t, isNot(contains('₹')));
     });
   });
