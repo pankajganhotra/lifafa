@@ -17,6 +17,8 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // Android lint crashes analysing firebase_core's plugin ("bug in lint"); our Dart code is checked by flutter analyze.
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
 }
 
 tasks.register<Delete>("clean") {
