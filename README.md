@@ -3,11 +3,11 @@
 Wedding and housewarming wishlists for India: the couple lists what they are saving for, guests give their
 shagun by UPI straight to the couple, and the couple keeps a private shagun register. The app never holds money.
 
-- Spec and plan: `pankajganhotra/apps-infra` → `docs/superpowers/specs/2026-11-27-lifafa-design.md`,
+- Spec and plan: `pankajganhotra/tvc-core` → `docs/superpowers/specs/2026-11-27-lifafa-design.md`,
   `docs/superpowers/plans/2026-11-27-lifafa-phase1.md`
 - No server: guests pay by UPI deep link (their name goes in the payment note) and nothing is recorded online. The couple's app keeps the register and publishes `publicSnapshots/<code>` itself; `firestore.rules` allows only the event owner to write it, with whitelisted fields.
 - `functions/` — reference logic for the app (money, share codes, snapshot builder) and the Firestore rules tests (not deployed as Cloud Functions)
-- `web/` — guest page (`www.thevibecoder.co.in/lifafa/<code>`, proxied by apps-infra); demo wishlist at `/lifafa/DEM0WED01` when no Firebase project is set
+- `web/` — guest page (`www.thevibecoder.co.in/lifafa/<code>`, proxied by tvc-site); demo wishlist at `/lifafa/DEM0WED01` when no Firebase project is set
 - `app/` — couple's Android app (Flutter), not started yet
 
 ## Run
