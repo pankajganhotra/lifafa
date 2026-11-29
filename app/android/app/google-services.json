@@ -12,7 +12,36 @@
           "package_name": "in.co.thevibecoder.lifafa"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "658683150281-7cheethvbhn4mbdaul5obuuir18bab57.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.co.thevibecoder.lifafa",
+            "certificate_hash": "33193c9237760defbf482d5001c0fe26797efa31"
+          }
+        },
+        {
+          "client_id": "658683150281-eprtpsgpgmkeuf3fg9gjvpfrto74gc1m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.co.thevibecoder.lifafa",
+            "certificate_hash": "a91f0caf86764935ec35355fafdf1a3d2988e7b9"
+          }
+        },
+        {
+          "client_id": "658683150281-vp04jd3g9qan6a7p83d5i4q6t0jhndr8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.co.thevibecoder.lifafa",
+            "certificate_hash": "1dfed087b3ca4c1902e8cd1f5ac4130f7982a10a"
+          }
+        },
+        {
+          "client_id": "658683150281-ig3du9r2seo8ua9gij9rt6rh9emj2sd6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBuIiTxFIOLgLWge5cvhs908_iXkRHR_ZM"
@@ -20,7 +49,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "658683150281-ig3du9r2seo8ua9gij9rt6rh9emj2sd6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
