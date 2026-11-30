@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "658683150281-lbbk57ke42f5i98d7j0b48uhg535da6e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.co.thevibecoder.lifafa",
+            "certificate_hash": "bde260312af377d4d2d91ff13d93a523cc71bfc1"
+          }
+        },
+        {
           "client_id": "658683150281-vp04jd3g9qan6a7p83d5i4q6t0jhndr8.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
