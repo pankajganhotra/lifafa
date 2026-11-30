@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tvc_core/tvc_core.dart';
 
 import '../domain/models.dart';
 import '../domain/snapshot.dart';
@@ -118,8 +119,9 @@ class HomeScreen extends ConsumerWidget {
             onSelected: (v) async {
               final auth = ref.read(authActionsProvider);
               if (v == 'signout') return auth.signOut();
-              final ok = await showDialog<bool>(context: context, builder: (_) => const _DeleteAccountDialog());
-              if (ok != true) return;
+              final ok = await confirmDeleteAccount(context,
+                  appName: 'Lifafa', what: 'wishlists, goals and register entries (your guest pages go offline)');
+              if (!ok) return;
               await ref.read(repoProvider).deleteAccount(uid);
               await auth.deleteUser();
               await auth.signOut();
@@ -168,41 +170,6 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Owns its text controller so it outlives the dialog's closing animation.
-class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog();
-  @override
-  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  final _text = TextEditingController();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('This deletes every wishlist, goal and register entry you made, takes your guest pages offline, '
-              'and deletes your sign-in. It cannot be undone. Type DELETE to confirm.'),
-          const SizedBox(height: 12),
-          TextField(key: const Key('confirmDelete'), controller: _text, onChanged: (_) => setState(() {})),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: _text.text == 'DELETE' ? () => Navigator.pop(context, true) : null,
-            child: const Text('Delete'),
-          ),
-        ],
-      );
 }
 
 class StatusChip extends StatelessWidget {

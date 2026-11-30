@@ -5,13 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/repo.dart';
 import 'domain/models.dart';
 
-export 'package:tvc_core/tvc_core.dart' show AuthActions, FirebaseAuthActions, authActionsProvider;
-
 final repoProvider = Provider<LifafaRepo>((ref) => LifafaRepo(FirebaseFirestore.instance));
 
 /// The signed-in user's uid, or null. Tests override this.
 final uidProvider = StreamProvider<String?>((ref) => FirebaseAuth.instance.authStateChanges().map((u) => u?.uid));
-
 
 final myEventsProvider = StreamProvider.family<List<LifafaEvent>, String>((ref, uid) => ref.watch(repoProvider).myEvents(uid));
 final eventProvider = StreamProvider.family<LifafaEvent?, String>((ref, id) => ref.watch(repoProvider).event(id));

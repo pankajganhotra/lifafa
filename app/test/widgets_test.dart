@@ -10,6 +10,7 @@ import 'package:lifafa/ui/event_screen.dart';
 import 'package:lifafa/ui/register_screen.dart';
 import 'package:lifafa/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tvc_core/tvc_core.dart';
 
 void main() {
   late FakeFirebaseFirestore db;
