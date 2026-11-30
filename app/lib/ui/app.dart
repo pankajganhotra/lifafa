@@ -7,13 +7,14 @@ import '../domain/models.dart';
 import '../domain/snapshot.dart';
 import '../providers.dart';
 import 'event_screen.dart';
+import 'intro_pages.dart';
 import 'theme.dart';
 
 class LifafaApp extends StatelessWidget {
   const LifafaApp({super.key});
   @override
   Widget build(BuildContext context) =>
-      MaterialApp(title: 'Shagun Lifafa', theme: lifafaTheme(), debugShowCheckedModeBanner: false, home: const AuthGate());
+      MaterialApp(title: 'Shagun Lifafa', theme: lifafaTheme(), debugShowCheckedModeBanner: false, home: const TvcOnboardingGate(pages: introPages, child: AuthGate()));
 }
 
 class AuthGate extends ConsumerWidget {
