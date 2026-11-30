@@ -28,13 +28,13 @@ class AuthGate extends ConsumerWidget {
   }
 }
 
-class SignInScreen extends StatefulWidget {
+class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
   @override
-  State<SignInScreen> createState() => _SignInScreenState();
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
+class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool busy = false;
   String? error;
 
@@ -44,9 +44,9 @@ class _SignInScreenState extends State<SignInScreen> {
       error = null;
     });
     try {
-      await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
-    } on FirebaseAuthException catch (e) {
-      if (mounted) setState(() => error = e.message ?? e.code);
+      await ref.read(authActionsProvider).signInWithGoogle();
+    } on Exception catch (e) {
+      if (mounted) setState(() => error = e is FirebaseAuthException ? (e.message ?? e.code) : '$e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
