@@ -103,7 +103,13 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
     if (type == null || !context.mounted) return;
-    final id = await ref.read(repoProvider).createEvent(uid: uid, type: type);
+    final String id;
+    try {
+      id = await ref.read(repoProvider).createEvent(uid: uid, type: type);
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Couldn't create the wishlist: $e")));
+      return;
+    }
     if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => EventScreen(eventId: id)));
   }
 

@@ -33,8 +33,8 @@ class LifafaRepo {
 
   /// A new draft event with a free share code. Guests see nothing until it is published.
   Future<String> createEvent({required String uid, required String type}) async {
-    final code = await uniqueShareCode((c) async =>
-        (await _events.where('shareCode', isEqualTo: c).limit(1).get()).docs.isNotEmpty);
+    // A list query over events is denied by the rules (other users' events); a published code is a readable doc.
+    final code = await uniqueShareCode((c) async => (await _snapshot(c).get()).exists);
     final ref = _events.doc();
     await ref.set(LifafaEvent(id: ref.id, ownerUid: uid, shareCode: code, type: type).toMap());
     return ref.id;

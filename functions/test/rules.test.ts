@@ -31,6 +31,13 @@ run("firestore rules", () => {
     await assertSucceeds(getDocs(query(collection(as("owner"), "events"), where("ownerUid", "==", "owner"))));
     await assertFails(getDocs(query(collection(as("stranger"), "events"), where("ownerUid", "==", "owner"))));
   });
+  // The exact createEvent flow: check the code is free via publicSnapshots, then write the draft event.
+  it("a fresh user creates an event (share-code check + write)", async () => {
+    const db = as("newuser");
+    await assertSucceeds(getDoc(doc(db, "publicSnapshots/ABCDEFGHJ")));
+    await assertSucceeds(setDoc(doc(db, "events/new1"), { ownerUid: "newuser", coHostUids: [], shareCode: "ABCDEFGHJ", type: "wedding" }));
+    await assertFails(getDocs(query(collection(db, "events"), where("shareCode", "==", "K7Q2M9XPA"))));
+  });
   it("the owner publishes the snapshot for their own share code; anyone reads it", async () => {
     await assertSucceeds(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), snap));
     await assertSucceeds(getDoc(doc(as(null), "publicSnapshots/K7Q2M9XPA")));
