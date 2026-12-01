@@ -31,6 +31,7 @@ void main() {
       debugShowCheckedModeBanner: false,
       theme: lifafaTheme().copyWith(
         textTheme: Typography.material2021().black.apply(fontFamily: 'Roboto'),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w600))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 16, fontWeight: FontWeight.w600))),
       ),
       home: const TvcOnboardingGate(pages: introPages, child: Scaffold(body: Text('HOME'))),
