@@ -10,7 +10,12 @@ export const metadata: Metadata = {
   description: "Give your shagun toward something the couple is saving for.",
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#f6efe3" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6efe3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1e1713" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
