@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tvc_core/tvc_core.dart';
 
 import '../domain/models.dart';
-import '../domain/money.dart';
+import '../domain/snapshot.dart';
 import '../domain/upi.dart';
 import '../providers.dart';
 import 'editors.dart';
 import 'register_screen.dart';
 import 'share_screen.dart';
+import 'components/envelope.dart';
+import 'components/goal_card.dart';
 import 'theme.dart';
 
 /// What still blocks going live. Empty = ready. The UPI self-test guards against a typo sending real
@@ -63,7 +66,6 @@ class _EventScreenState extends ConsumerState<EventScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        backgroundColor: paper2,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Wishlist'),
           NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Register'),
@@ -81,7 +83,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
           content: const Text('Your goals, the shagun register and the guest page are removed. This cannot be undone.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: accent))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.primary))),
           ],
         ),
       ) ??
@@ -100,58 +102,73 @@ class WishlistTab extends ConsumerWidget {
     final e = event;
     final missing = missingForLive(e, goals);
     final repo = ref.read(repoProvider);
+    final k = context.tvcOrDefault;
+    final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(color: scheme.onSurfaceVariant);
+    final state = switch (e.status) {
+      'live' => EnvelopeState.live,
+      'ended' => EnvelopeState.ended,
+      _ => EnvelopeState.draft,
+    };
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: EdgeInsets.fromLTRB(k.lg, k.sm, k.lg, k.xxl),
       children: [
-        const SectionLabel('ABOUT'),
-        Card(
-          child: ListTile(
-            title: Text(e.coupleNames.isEmpty ? 'Your names and date' : e.coupleNames),
-            subtitle: Text([eventTypes[e.type] ?? '', if (e.date.isNotEmpty) e.date].join(' · ')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(context, DetailsForm(event: e)),
+        GestureDetector(
+          onTap: () => _open(context, DetailsForm(event: e)),
+          child: Envelope(
+            title: e.coupleNames,
+            occasion: eventTypes[e.type] ?? 'Wishlist',
+            date: e.date.isEmpty ? '' : longDate(e.date),
+            state: state,
           ),
         ),
         const SectionLabel('WHAT YOU ARE SAVING FOR'),
-        Card(
-          child: Column(children: [
-            for (final g in goals) GoalTile(goal: g),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(goals.isEmpty ? 'Add goals' : 'Edit goals'),
-              onTap: () => _open(context, GoalsEditor(eventId: e.id, goals: goals)),
-            ),
+        for (final g in goals) ...[GoalCard(goal: g, onTap: () => _open(context, GoalsEditor(eventId: e.id, goals: goals))), SizedBox(height: k.sm)],
+        TvcCard(
+          onTap: () => _open(context, GoalsEditor(eventId: e.id, goals: goals)),
+          padding: EdgeInsets.symmetric(horizontal: k.lg, vertical: k.md),
+          child: Row(children: [
+            const Icon(Icons.edit_outlined),
+            SizedBox(width: k.md),
+            Expanded(child: Text(goals.isEmpty ? 'Add goals' : 'Edit goals', style: Theme.of(context).textTheme.titleMedium)),
           ]),
         ),
         const SectionLabel('WHERE SHAGUN GOES'),
-        Card(
-          child: ListTile(
-            title: Text(e.vpa.isEmpty ? 'Add your UPI ID' : e.vpa),
-            subtitle: Text(e.vpa.isEmpty
-                ? 'Guests pay straight to this UPI ID'
-                : e.upiTested
-                    ? 'Tested · pays ${e.payeeName}'
-                    : 'Not tested yet'),
-            trailing: Icon(e.upiTested ? Icons.verified_outlined : Icons.chevron_right, color: e.upiTested ? done : null),
-            onTap: () => _open(context, UpiSetup(event: e)),
-          ),
+        TvcCard(
+          onTap: () => _open(context, UpiSetup(event: e)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(e.vpa.isEmpty ? 'Add your UPI ID' : e.vpa, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  e.vpa.isEmpty
+                      ? 'Guests pay straight to this UPI ID'
+                      : e.upiTested
+                          ? 'Tested · pays ${e.payeeName}'
+                          : 'Not tested yet',
+                  style: muted,
+                ),
+              ]),
+            ),
+            Icon(e.upiTested ? Icons.verified_outlined : Icons.chevron_right, color: e.upiTested ? k.positive : null),
+          ]),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: k.xl),
         if (e.status == 'live') ...[
-          const Text('Your wishlist is live. Guests can open the link and pay you.', style: TextStyle(color: done)),
-          const SizedBox(height: 12),
+          Text('Your wishlist is live. Guests can open the link and pay you.', style: TextStyle(color: k.positive)),
+          SizedBox(height: k.md),
           OutlinedButton(onPressed: () => repo.setStatus(e.id, 'ended'), child: const Text('Close the wishlist')),
         ] else ...[
           for (final m in missing)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: EdgeInsets.only(bottom: k.sm),
               child: Row(children: [
-                const Icon(Icons.radio_button_unchecked, size: 18, color: inkSoft),
-                const SizedBox(width: 8),
+                Icon(Icons.radio_button_unchecked, size: 18, color: scheme.onSurfaceVariant),
+                SizedBox(width: k.sm),
                 Expanded(child: Text(m)),
               ]),
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: k.sm),
           FilledButton(
             key: const Key('go-live'),
             onPressed: missing.isEmpty ? () => repo.setStatus(e.id, 'live') : null,
@@ -161,30 +178,4 @@ class WishlistTab extends ConsumerWidget {
       ],
     );
   }
-}
-
-class GoalTile extends StatelessWidget {
-  const GoalTile({super.key, required this.goal});
-  final Goal goal;
-  static const icons = {
-    'plane': Icons.flight_outlined,
-    'home': Icons.home_outlined,
-    'sofa': Icons.weekend_outlined,
-    'car': Icons.directions_car_outlined,
-    'gift': Icons.card_giftcard_outlined,
-  };
-  @override
-  Widget build(BuildContext context) => ListTile(
-        leading: CircleAvatar(backgroundColor: paper2, foregroundColor: ink, child: Icon(icons[goal.icon] ?? Icons.card_giftcard_outlined)),
-        title: Text(goal.title),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(value: goal.pctFunded / 100, minHeight: 6, backgroundColor: paper2, color: accent),
-          ),
-          const SizedBox(height: 4),
-          Text('${formatInr(goal.confirmedPaise)} of ${formatInr(goal.targetPaise)} · ${goal.pctFunded}%'),
-        ]),
-      );
 }
