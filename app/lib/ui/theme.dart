@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tvc_core/tvc_core.dart';
 
 // Same palette as the guest page (web/app/globals.css): warm paper, dark ink, sindoor red.
 const paper = Color(0xFFF6EFE3);
@@ -11,57 +12,60 @@ const accent = Color(0xFF9E2A2B);
 const accentInk = Color(0xFFFFF8F2);
 const done = Color(0xFF3C6A3A);
 
-ThemeData lifafaTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: accent, surface: paper).copyWith(
-    primary: accent,
-    onPrimary: accentInk,
-    surface: paper,
-    onSurface: ink,
-    onSurfaceVariant: inkSoft,
-    outline: rule,
-    outlineVariant: rule,
-    surfaceContainerLowest: card,
-    surfaceContainerLow: card,
-    surfaceContainer: paper2,
-  );
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, scaffoldBackgroundColor: paper);
-  return base.copyWith(
-    appBarTheme: const AppBarTheme(backgroundColor: paper, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0),
-    cardTheme: CardThemeData(
-      color: card,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: rule)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: card,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: rule)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: rule)),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: ink,
-        side: const BorderSide(color: rule),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    ),
-    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink).copyWith(
-          headlineMedium: base.textTheme.headlineMedium?.copyWith(fontFamily: 'serif', color: ink, height: 1.15),
-          headlineSmall: base.textTheme.headlineSmall?.copyWith(fontFamily: 'serif', color: ink),
-        ),
-    dividerTheme: const DividerThemeData(color: rule, space: 1),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-  );
-}
+const lifafaLight = TvcPalette(
+  brightness: Brightness.light,
+  primary: accent,
+  onPrimary: accentInk,
+  primaryContainer: Color(0xFFF3D9D3),
+  onPrimaryContainer: Color(0xFF410E0F),
+  secondary: Color(0xFF8A5A1E),
+  onSecondary: Color(0xFFFFFFFF),
+  secondaryContainer: paper2,
+  onSecondaryContainer: ink,
+  surface: paper,
+  surfaceContainerLow: card,
+  surfaceContainerHigh: paper2,
+  onSurface: ink,
+  onSurfaceVariant: inkSoft,
+  outline: rule,
+  outlineVariant: rule,
+  error: Color(0xFFB3261E),
+  onError: Color(0xFFFFFFFF),
+  positive: done,
+  info: Color(0xFF2563A8),
+);
+
+const lifafaDark = TvcPalette(
+  brightness: Brightness.dark,
+  primary: Color(0xFFFFB3AE),
+  onPrimary: Color(0xFF561D1E),
+  primaryContainer: Color(0xFF7A1F21),
+  onPrimaryContainer: Color(0xFFFFDAD6),
+  secondary: Color(0xFFE6BE8A),
+  onSecondary: Color(0xFF3F2A08),
+  secondaryContainer: Color(0xFF4A3516),
+  onSecondaryContainer: Color(0xFFF7E3C4),
+  surface: Color(0xFF1E1713),
+  surfaceContainerLow: Color(0xFF28201A),
+  surfaceContainerHigh: Color(0xFF332A22),
+  onSurface: Color(0xFFF1E6D8),
+  onSurfaceVariant: Color(0xFFC9B9A6),
+  outline: Color(0xFF4A3E33),
+  outlineVariant: Color(0xFF3A3028),
+  error: Color(0xFFF2B8B5),
+  onError: Color(0xFF601410),
+  positive: Color(0xFF9CCB98),
+  info: Color(0xFF8DB8F0),
+);
+
+/// Lifafa keeps its tighter radii: md 12 (buttons, inputs), lg 14 (cards).
+TvcTokens _tokens(TvcPalette p) => TvcTokens.fromPalette(p).copyWith(radiusMd: 12, radiusLg: 14);
+
+ThemeData _theme(TvcPalette p) => tvcTheme(p, tokens: _tokens(p), displayFamily: 'NotoSerif');
+
+ThemeData lifafaTheme() => _theme(lifafaLight);
+/// Not wired into MaterialApp yet: screens still use the light constants (UI 2/2).
+ThemeData lifafaDarkTheme() => _theme(lifafaDark);
 
 /// Section heading used across screens.
 class SectionLabel extends StatelessWidget {
