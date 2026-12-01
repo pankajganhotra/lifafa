@@ -22,7 +22,10 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if isHost(eventId);
+      // Uses resource.data, not get(): a list query (the home screen's ownerUid == uid) is only allowed when the
+      // rule can be proven from the query itself, and get() on the same doc cannot.
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid
+        || request.auth.uid in resource.data.coHostUids);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.coHostUids is list;
       // Owner edits anything except ownership; co-hosts edit details but never the UPI ID or co-host list.

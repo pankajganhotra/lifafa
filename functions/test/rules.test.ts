@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, deleteDoc, where } from "firebase/firestore";
 
 // Runs only against the Firestore emulator (CI: `firebase emulators:exec`).
 const run = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
@@ -25,6 +25,12 @@ run("firestore rules", () => {
 
   const as = (uid: string | null) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 
+  // The home screen runs exactly this query. Rules are not filters: a list rule built on get() of the same
+  // doc is rejected outright, so the home screen showed a permission error instead of the wishlists.
+  it("the owner lists their own events (the home screen query); nobody lists another's", async () => {
+    await assertSucceeds(getDocs(query(collection(as("owner"), "events"), where("ownerUid", "==", "owner"))));
+    await assertFails(getDocs(query(collection(as("stranger"), "events"), where("ownerUid", "==", "owner"))));
+  });
   it("the owner publishes the snapshot for their own share code; anyone reads it", async () => {
     await assertSucceeds(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), snap));
     await assertSucceeds(getDoc(doc(as(null), "publicSnapshots/K7Q2M9XPA")));
