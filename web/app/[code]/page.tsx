@@ -23,11 +23,14 @@ export default async function Wishlist(props: PageProps<"/[code]">) {
 
   return (
     <main className="mx-auto max-w-2xl px-5 pt-14 pb-20 sm:pt-20">
-      <header className="text-center">
-        <p className="text-sm tracking-wide text-ink-soft">
+      <header className="envelope rise rounded-[24px] border border-rule bg-card px-5 pb-8 pt-8 text-center shadow-[0_2px_12px_rgba(23,26,24,0.06)]">
+        <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-full border-2 border-card bg-accent font-display text-xl text-accent-ink">
+          {snap.coupleNames.trim().charAt(0).toUpperCase() || "✉"}
+        </span>
+        <p className="mt-8 text-sm tracking-wide text-ink-soft">
           {OCCASION[snap.type] ?? "Celebration"}{snap.date ? ` · ${longDate(snap.date)}` : ""}
         </p>
-        <h1 className="mt-4 font-display text-[clamp(2.75rem,11vw,4.5rem)] leading-[1.02]">{snap.coupleNames}</h1>
+        <h1 className="mt-3 font-display text-[clamp(2.25rem,10vw,4rem)] leading-[1.05] [overflow-wrap:anywhere]">{snap.coupleNames}</h1>
         <p className="mx-auto mt-5 max-w-[30rem] text-lg leading-8 text-ink-soft">
           Instead of gifts, we&rsquo;re saving for these. Your shagun goes straight to us.
         </p>
@@ -39,8 +42,11 @@ export default async function Wishlist(props: PageProps<"/[code]">) {
           <li key={g.id} className="rounded-[24px] border border-rule bg-card p-5">
             <div className="flex items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-paper-2 text-ink"><GoalIcon name={g.icon} /></span>
-              <h3 className="flex-1 text-lg font-medium">{g.title}</h3>
-              <span className="text-sm tabular-nums text-ink-soft">{g.pctFunded >= 100 ? "Fully funded" : `${g.pctFunded}%`}</span>
+              <h3 className="min-w-0 flex-1 text-lg font-medium [overflow-wrap:anywhere]">{g.title}</h3>
+              <span className={`flex items-center gap-1 text-sm tabular-nums ${g.pctFunded >= 100 ? "text-done" : "text-ink-soft"}`}>
+                {g.pctFunded >= 100 && <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-none stroke-current" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+                {g.pctFunded >= 100 ? "Fully funded" : `${g.pctFunded}%`}
+              </span>
             </div>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-valuenow={g.pctFunded} aria-valuemin={0} aria-valuemax={100} aria-label={`${g.title}, ${g.pctFunded}% funded`}>
               <div className={`bar h-full rounded-full ${g.pctFunded >= 100 ? "bg-done" : "bg-accent"}`} style={{ width: `${Math.max(g.pctFunded, 2)}%` }} />

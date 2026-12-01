@@ -66,16 +66,16 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
             <input
               inputMode="decimal" placeholder="Other" value={custom} aria-label="Other amount in rupees"
               onFocus={() => setChip(null)} onChange={(e) => { setChip(null); setCustom(e.target.value); }}
-              className="w-20 bg-transparent outline-none placeholder:text-current placeholder:opacity-70"
+              className="w-20 min-w-0 bg-transparent outline-none placeholder:text-current placeholder:opacity-70"
             />
           </label>
         </div>
       </fieldset>
 
-      <label className="mt-6 grid max-w-sm gap-1 text-sm text-ink-soft">
+      <label className="mt-6 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
         Your name (goes in the payment note)
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40}
-          className="min-h-12 rounded-2xl border border-rule bg-paper px-4 text-base text-ink focus:border-ink" />
+          className="min-h-12 w-full min-w-0 rounded-2xl border border-rule bg-paper px-4 text-base text-ink focus:border-ink" />
       </label>
 
       {desktop && qr ? (

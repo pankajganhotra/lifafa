@@ -12,8 +12,24 @@
   --accent-ink: #fff8f2;
   --done: #3c6a3a;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --flap: #f3d9d3;
 }
 
+/* Dark: same palette as the app's lifafaDark theme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1e1713;
+    --paper-2: #332a22;
+    --card: #28201a;
+    --ink: #f1e6d8;
+    --ink-soft: #c9b9a6;
+    --rule: #4a3e33;
+    --accent: #ffb3ae;
+    --accent-ink: #561d1e;
+    --done: #9ccb98;
+    --flap: #7a1f21;
+  }
+}
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
@@ -36,9 +52,19 @@ p { text-wrap: pretty; }
 .press { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
 .press:active { transform: scale(0.97); }
 
+/* Envelope header: a flap from the top corners to a seal, like the app's Envelope component. */
+.envelope { position: relative; overflow: hidden; }
+.envelope::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4.5rem; background: var(--flap);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); border-bottom: 1px solid var(--rule);
+}
+.envelope > * { position: relative; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 600ms var(--ease-out) both; }
+
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .bar { transform-origin: left; animation: grow 900ms var(--ease-out) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .press, .bar { transition: none; animation: none; }
+  .press, .bar, .rise { transition: none; animation: none; }
 }
