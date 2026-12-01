@@ -4,11 +4,12 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:tvc_core/tvc_core.dart';
 
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../providers.dart';
-import 'theme.dart';
+import 'components/register_row.dart';
 
 /// CSV of the register: name, channel, amount (rupees), goal, note, date.
 String registerCsv(List<Contribution> entries, List<Goal> goals) {
@@ -89,6 +90,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           byChannel[c.channel] = (byChannel[c.channel] ?? 0) + c.amountPaise;
         }
         final total = byChannel.values.fold(0, (a, b) => a + b);
+        final k = context.tvcOrDefault;
+        final scheme = Theme.of(context).colorScheme;
+        final muted = TextStyle(color: scheme.onSurfaceVariant);
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('add-entry'),
@@ -97,22 +101,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             label: const Text('Add shagun'),
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: EdgeInsets.fromLTRB(k.lg, k.sm, k.lg, 96),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(formatInr(total), key: const Key('register-total'), style: Theme.of(context).textTheme.headlineMedium),
-                    Text('${all.length} ${all.length == 1 ? 'entry' : 'entries'}', style: const TextStyle(color: inkSoft)),
-                    const SizedBox(height: 12),
-                    Wrap(spacing: 16, runSpacing: 4, children: [
-                      for (final ch in channels.entries) Text('${ch.value} ${formatInr(byChannel[ch.key] ?? 0)}', style: const TextStyle(color: inkSoft)),
-                    ]),
+              TvcCard(
+                hero: true,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(formatInr(total), key: const Key('register-total'), style: Theme.of(context).textTheme.displaySmall),
+                  Text('${all.length} ${all.length == 1 ? 'entry' : 'entries'}', style: muted),
+                  SizedBox(height: k.lg),
+                  Wrap(spacing: k.lg, runSpacing: k.xs, children: [
+                    for (final ch in channels.entries) Text('${ch.value} ${formatInr(byChannel[ch.key] ?? 0)}', style: muted),
                   ]),
-                ),
+                ]),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: k.md),
               Row(children: [
                 Expanded(
                   child: TextField(
@@ -120,18 +122,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search by name', isDense: true),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: k.sm),
                 IconButton.outlined(tooltip: 'Export CSV', onPressed: all.isEmpty ? null : () => _export(all), icon: const Icon(Icons.download_outlined)),
               ]),
-              const SizedBox(height: 8),
+              SizedBox(height: k.sm),
               if (all.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'When a UPI payment arrives, its note says who sent it ("Shagun from …"). Add it here, along with cash envelopes and gifts.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: inkSoft),
-                  ),
+                Padding(
+                  padding: EdgeInsets.all(k.xl),
+                  child: Column(children: [
+                    Icon(Icons.mail_outline, size: 48, color: scheme.onSurfaceVariant),
+                    SizedBox(height: k.md),
+                    Text('No shagun yet', style: Theme.of(context).textTheme.titleLarge),
+                    SizedBox(height: k.sm),
+                    Text(
+                      'When a UPI payment arrives, its note says who sent it ("Shagun from …"). Add it here, along with cash envelopes and gifts.',
+                      textAlign: TextAlign.center,
+                      style: muted,
+                    ),
+                  ]),
                 ),
               for (final c in list)
                 Dismissible(
@@ -140,20 +148,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   background: Container(
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 20),
-                    color: accent.withValues(alpha: .12),
-                    child: const Icon(Icons.delete_outline, color: accent),
+                    color: scheme.error.withValues(alpha: .12),
+                    child: Icon(Icons.delete_outline, color: scheme.error),
                   ),
                   onDismissed: (_) => _delete(c),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text(c.guestName),
-                    subtitle: Text([
-                      channels[c.channel] ?? c.channel,
-                      if (c.goalId != null) widget.goals.where((g) => g.id == c.goalId).firstOrNull?.title ?? '',
-                      if (c.note.isNotEmpty) c.note,
-                    ].where((s) => s.isNotEmpty).join(' · ')),
-                    trailing: Text(c.channel == 'gift' && c.amountPaise == 0 ? 'Gift' : formatInr(c.amountPaise),
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                  child: RegisterRow(
+                    entry: c,
+                    goalTitle: c.goalId == null ? null : widget.goals.where((g) => g.id == c.goalId).firstOrNull?.title,
                     onTap: () => _edit(c),
                   ),
                 ),
