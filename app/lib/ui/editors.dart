@@ -6,7 +6,7 @@ import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/upi.dart';
 import '../providers.dart';
-import 'event_screen.dart';
+import 'components/goal_card.dart';
 import 'theme.dart';
 
 const maxGoals = 6;
@@ -173,7 +173,7 @@ class _GoalsEditorState extends ConsumerState<GoalsEditor> {
                         underline: const SizedBox(),
                         items: [
                           for (final ic in goalIcons.entries)
-                            DropdownMenuItem(value: ic.key, child: Icon(GoalTile.icons[ic.key], semanticLabel: ic.value)),
+                            DropdownMenuItem(value: ic.key, child: Icon(goalIconData[ic.key], semanticLabel: ic.value)),
                         ],
                         onChanged: (v) => setState(() => r.icon = v ?? r.icon),
                       ),
