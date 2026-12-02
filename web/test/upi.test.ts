@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { upiLink, isValidVpa, chipAmounts, rupeesLabel } from "../lib/upi";
+import { noteFor, upiLink, isValidVpa, chipAmounts, rupeesLabel } from "../lib/upi";
 
 describe("isValidVpa", () => {
   it("accepts handle@bank ids", () => {
@@ -27,5 +27,22 @@ describe("upiLink", () => {
 describe("chips", () => {
   it("are the shagun amounts ending in one", () => {
     expect(chipAmounts.map(rupeesLabel)).toEqual(["₹501", "₹1,100", "₹2,100", "₹5,100"]);
+  });
+});
+
+describe("noteFor", () => {
+  it("keeps today's text without a goal", () => {
+    expect(noteFor("", "Aisha & Kabir")).toBe("Shagun for Aisha & Kabir");
+    expect(noteFor("Rohit", "A & K", null)).toBe("Shagun from Rohit");
+  });
+  it("adds the goal title", () => {
+    expect(noteFor("Rohit", "A & K", "Honeymoon")).toBe("Shagun from Rohit · Honeymoon");
+  });
+  it("never exceeds 50 chars and shortens the goal first", () => {
+    const n = noteFor("Sunita Aunty", "A & K", "Honeymoon in Europe with a very long title");
+    expect(n.length).toBeLessThanOrEqual(50);
+    expect(n.startsWith("Shagun from Sunita Aunty · Honeymoon")).toBe(true);
+    expect(n.endsWith("…")).toBe(true);
+    expect(noteFor("x".repeat(60), "c", "Goal").length).toBeLessThanOrEqual(50);
   });
 });

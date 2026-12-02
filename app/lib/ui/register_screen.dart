@@ -135,7 +135,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     Text('No shagun yet', style: Theme.of(context).textTheme.titleLarge),
                     SizedBox(height: k.sm),
                     Text(
-                      'When a UPI payment arrives, its note says who sent it ("Shagun from …"). Add it here, along with cash envelopes and gifts.',
+                      'When a UPI payment arrives, its note says who sent it ("Shagun from …") and the goal they picked. Add it here and choose that goal under "Towards", along with cash envelopes and gifts.',
                       textAlign: TextAlign.center,
                       style: muted,
                     ),

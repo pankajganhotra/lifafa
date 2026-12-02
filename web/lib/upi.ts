@@ -18,3 +18,17 @@ export function rupeesLabel(paise: number): string {
   const head = r.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
   return `₹${head ? `${head},${r.slice(-3)}` : r}`;
 }
+
+const NOTE_MAX = 50;
+
+// Shows up in the couple's UPI app next to the amount: who it was from, and the goal the guest picked.
+// Capped at 50 chars (some UPI apps cut `tn`); the goal title is shortened first.
+export function noteFor(name: string, couple: string, goalTitle?: string | null): string {
+  const n = name.trim();
+  const base = n ? `Shagun from ${n}` : `Shagun for ${couple}`;
+  const goal = goalTitle?.trim();
+  if (!goal) return base.slice(0, NOTE_MAX);
+  const room = NOTE_MAX - base.length - 3;
+  if (room < 4) return base.slice(0, NOTE_MAX);
+  return `${base} · ${goal.length > room ? `${goal.slice(0, room - 1).trimEnd()}…` : goal}`;
+}
