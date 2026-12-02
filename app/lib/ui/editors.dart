@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -230,6 +231,10 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
   bool launched = false;
 
   Future<void> _testPay() async {
+    if (kIsWeb) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Test the UPI payment from the Lifafa app on your phone')));
+      return;
+    }
     final link = upiLink(vpa: vpa.text, payeeName: payee.text.trim(), amountPaise: 100, note: 'Shagun Lifafa test');
     final ok = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
     if (!mounted) return;

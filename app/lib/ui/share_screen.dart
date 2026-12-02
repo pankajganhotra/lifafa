@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,14 +58,17 @@ class _ShareScreenState extends State<ShareScreen> {
       SizedBox(height: k.xl),
       SelectableText(url, key: const Key('share-url'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
       SizedBox(height: k.lg),
-      TvcPillButton(
-        label: 'Share the invite',
-        icon: Icons.send_outlined,
-        onPressed: () => SharePlus.instance.share(ShareParams(text: shareText(e, url))),
-      ),
-      SizedBox(height: k.sm),
-      OutlinedButton.icon(onPressed: _shareCard, icon: const Icon(Icons.qr_code_2), label: const Text('Share the QR card')),
-      SizedBox(height: k.sm),
+      // Native share sheets are not reliable in browsers; on web, Copy link below is the way to share.
+      if (!kIsWeb) ...[
+        TvcPillButton(
+          label: 'Share the invite',
+          icon: Icons.send_outlined,
+          onPressed: () => SharePlus.instance.share(ShareParams(text: shareText(e, url))),
+        ),
+        SizedBox(height: k.sm),
+        OutlinedButton.icon(onPressed: _shareCard, icon: const Icon(Icons.qr_code_2), label: const Text('Share the QR card')),
+        SizedBox(height: k.sm),
+      ],
       OutlinedButton.icon(
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: url));

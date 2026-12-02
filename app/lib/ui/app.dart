@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,7 @@ class LifafaApp extends StatelessWidget {
   const LifafaApp({super.key});
   @override
   Widget build(BuildContext context) =>
-      MaterialApp(title: 'Shagun Lifafa', theme: lifafaTheme(), debugShowCheckedModeBanner: false, home: const TvcOnboardingGate(pages: introPages, child: AuthGate()));
+      MaterialApp(title: 'Shagun Lifafa', theme: lifafaTheme(), debugShowCheckedModeBanner: false, builder: kIsWeb ? (context, child) => WebFrame(child: child!) : null, home: const TvcOnboardingGate(pages: introPages, child: AuthGate()));
 }
 
 class AuthGate extends ConsumerWidget {

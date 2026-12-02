@@ -1,0 +1,35 @@
+{
+    "name": "Shagun Lifafa",
+    "short_name": "Shagun Lifafa",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F6EFE3",
+    "theme_color": "#2A1C12",
+    "description": "Collect gifts for your wedding or event with one link.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
