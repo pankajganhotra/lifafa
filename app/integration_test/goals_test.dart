@@ -1,10 +1,14 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'support/emulator.dart';
 import 'support/seed.dart';
+
+Future<List<Map<String, dynamic>>> _goalsInOrder(String eventId) async {
+  final goals = await adminCollection('events/$eventId/goals');
+  return goals..sort((a, b) => (a['order'] as int).compareTo(b['order'] as int));
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -31,17 +35,17 @@ void main() {
     await waitGone(t, find.byKey(const Key('save-goals')));
     await idle(t);
 
-    final goals = (await FirebaseFirestore.instance.collection('events/$id/goals').orderBy('order').get()).docs;
-    expect(goals.map((d) => d.data()['title']).toList(), ['Honeymoon in Goa', 'First home']);
-    expect(goals.map((d) => d.data()['order']).toList(), [0, 1]);
-    expect(goals.map((d) => d.data()['targetPaise']).toList(), [15000000, 100000000]);
-    expect(goals.map((d) => d.data()['confirmedPaise']).toList(), [0, 0]);
+    final goals = await _goalsInOrder(id);
+    expect(goals.map((d) => d['title']).toList(), ['Honeymoon in Goa', 'First home']);
+    expect(goals.map((d) => d['order']).toList(), [0, 1]);
+    expect(goals.map((d) => d['targetPaise']).toList(), [15000000, 100000000]);
+    expect(goals.map((d) => d['confirmedPaise']).toList(), [0, 0]);
     expect(find.text('Honeymoon in Goa'), findsOneWidget);
   });
 
   testWidgets('editing a goal keeps its id; removing one deletes it', (t) async {
     final id = await seedWishlist(goals: [(title: 'Honeymoon in Goa', rupees: 150000), (title: 'First home', rupees: 1000000)]);
-    final before = {for (final d in (await FirebaseFirestore.instance.collection('events/$id/goals').get()).docs) d.data()['title']: d.id};
+    final before = {for (final d in await adminCollection('events/$id/goals')) d['title'] as String: d['id'] as String};
 
     await signInAndOpen(t, 'Aisha & Kabir');
     await t.tap(find.text('Edit goals'));
@@ -53,10 +57,10 @@ void main() {
     await waitGone(t, find.byKey(const Key('save-goals')));
     await idle(t);
 
-    final goals = (await FirebaseFirestore.instance.collection('events/$id/goals').get()).docs;
+    final goals = await adminCollection('events/$id/goals');
     expect(goals, hasLength(1));
-    expect(goals.single.data()['title'], 'Honeymoon in Greece');
-    expect(goals.single.id, before['Honeymoon in Goa'], reason: 'an edited goal keeps its id');
+    expect(goals.single['title'], 'Honeymoon in Greece');
+    expect(goals.single['id'], before['Honeymoon in Goa'], reason: 'an edited goal keeps its id');
   });
 
   testWidgets('a target under ₹5,000 or an empty name is refused and nothing is saved', (t) async {

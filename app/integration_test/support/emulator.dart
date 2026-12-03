@@ -84,16 +84,18 @@ Future<void> setUpEmulators() async {
 /// Wipes every emulator document and account so each test starts empty.
 Future<void> resetEmulators() async {
   await FirebaseAuth.instance.signOut();
-  final client = http.Client();
-  try {
-    final fs = await client.delete(Uri.parse(
-        'http://127.0.0.1:$_firestorePort/emulator/v1/projects/$projectId/databases/(default)/documents'));
-    final auth = await client.delete(Uri.parse('http://127.0.0.1:$_authPort/emulator/v1/projects/$projectId/accounts'));
-    if (fs.statusCode != 200 || auth.statusCode != 200) {
-      throw StateError('emulator reset failed: firestore ${fs.statusCode}, auth ${auth.statusCode}');
+  for (var attempt = 1;; attempt++) {
+    final client = http.Client();
+    try {
+      final fs = await client.delete(Uri.parse(
+          'http://127.0.0.1:$_firestorePort/emulator/v1/projects/$projectId/databases/(default)/documents'));
+      final auth = await client.delete(Uri.parse('http://127.0.0.1:$_authPort/emulator/v1/projects/$projectId/accounts'));
+      if (fs.statusCode == 200 && auth.statusCode == 200) return;
+      if (attempt == 5) throw StateError('emulator reset failed: firestore ${fs.statusCode}, auth ${auth.statusCode}');
+    } finally {
+      client.close();
     }
-  } finally {
-    client.close();
+    await Future<void>.delayed(const Duration(seconds: 1));
   }
 }
 
@@ -255,5 +257,26 @@ Future<void> signInThroughUi(WidgetTester t) async {
 
 Future<void> signInAndOpen(WidgetTester t, String title) async {
   await signInThroughUi(t);
+  await waitFor(t, find.text(title));
   await openFirst(t, title);
+}
+
+Finder textFieldLabelled(String label) => find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == label);
+
+Future<void> typeInto(WidgetTester t, String label, String text) async {
+  final field = textFieldLabelled(label);
+  await waitFor(t, find.descendant(of: field, matching: find.byType(EditableText)));
+  await t.enterText(field, text);
+  await t.pump();
+}
+
+/// Runs [op] and checks it failed with Firestore's permission-denied.
+Future<void> expectDenied(Future<dynamic> Function() op) async {
+  Object? error;
+  try {
+    await op();
+  } catch (e) {
+    error = e;
+  }
+  expect(error, isA<FirebaseException>().having((e) => e.code, 'code', 'permission-denied'));
 }

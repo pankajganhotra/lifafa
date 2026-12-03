@@ -15,6 +15,7 @@ void main() {
 
   testWidgets('sign in with Google lands on the empty home', (t) async {
     await signInThroughUi(t);
+    await waitFor(t, find.textContaining('Start a wishlist'));
     expect(find.textContaining('Start a wishlist'), findsOneWidget);
     expect(find.text('New wishlist'), findsOneWidget);
   });

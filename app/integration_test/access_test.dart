@@ -9,8 +9,6 @@ import 'package:lifafa/ui/event_screen.dart';
 import 'support/emulator.dart';
 import 'support/seed.dart';
 
-final _denied = isA<FirebaseException>().having((e) => e.code, 'code', 'permission-denied');
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(setUpEmulators);
@@ -26,7 +24,7 @@ void main() {
     await waitFor(t, find.byType(Envelope));
     await t.tap(find.byType(Envelope));
     await waitFor(t, find.text('About the celebration'));
-    await t.enterText(find.widgetWithText(TextField, 'Your names'), 'Co-hosted names');
+    await typeInto(t, 'Your names', 'Co-hosted names');
     await t.pump();
     await t.tap(find.widgetWithText(FilledButton, 'Save'));
     await waitGone(t, find.text('About the celebration'));
@@ -39,9 +37,9 @@ void main() {
     final id = await seedWishlist(vpa: 'aisha@okaxis', payee: 'Aisha Mehta', tested: true, coHosts: ['cohost']);
     await signInAs('cohost');
     final repo = repoAsSignedIn();
-    await expectLater(repo.updateEvent(id, {'vpa': 'evil@okaxis'}), throwsA(_denied));
-    await expectLater(repo.updateEvent(id, {'coHostUids': <String>[]}), throwsA(_denied));
-    await expectLater(repo.updateEvent(id, {'ownerUid': 'someone-else'}), throwsA(_denied));
+    await expectDenied(() => repo.updateEvent(id, {'vpa': 'evil@okaxis'}));
+    await expectDenied(() => repo.updateEvent(id, {'coHostUids': <String>[]}));
+    await expectDenied(() => repo.updateEvent(id, {'ownerUid': 'someone-else'}));
     expect((await adminDoc('events/$id'))!['vpa'], 'aisha@okaxis');
   });
 
@@ -93,11 +91,11 @@ void main() {
         goals: [(title: 'Honeymoon', rupees: 150000)]);
     await signInAs('stranger');
     final repo = repoAsSignedIn();
-    await expectLater(repo.event(id).first, throwsA(_denied));
-    await expectLater(repo.goals(id).first, throwsA(_denied));
-    await expectLater(repo.register(id).first, throwsA(_denied));
-    await expectLater(repo.updateEvent(id, {'title': 'Hacked'}), throwsA(_denied));
-    await expectLater(repo.deleteEvent(id), throwsA(_denied));
+    await expectDenied(() => FirebaseFirestore.instance.doc('events/$id').get(const GetOptions(source: Source.server)));
+    await expectDenied(() => FirebaseFirestore.instance.collection('events/$id/goals').get(const GetOptions(source: Source.server)));
+    await expectDenied(() => FirebaseFirestore.instance.collection('events/$id/contributions').get(const GetOptions(source: Source.server)));
+    await expectDenied(() => repo.updateEvent(id, {'title': 'Hacked'}));
+    await expectDenied(() => repo.deleteEvent(id));
     expect((await adminDoc('events/$id'))!['title'], 'Aisha & Kabir');
   });
 }

@@ -12,6 +12,7 @@ void main() {
     await pumpApp(t);
     await t.tap(find.text('Continue with Google'));
     await waitFor(t, find.text('Your celebrations'));
+    await waitFor(t, find.textContaining('Start a wishlist'));
     expect(find.textContaining('Start a wishlist'), findsOneWidget);
   });
 }

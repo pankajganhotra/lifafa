@@ -86,7 +86,7 @@ void main() {
     await signInAndOpen(t, 'Aisha & Kabir');
     await t.tap(find.byType(Envelope));
     await waitFor(t, find.text('About the celebration'));
-    await t.enterText(find.widgetWithText(TextField, 'Your names'), 'Riya & Dev');
+    await typeInto(t, 'Your names', 'Riya & Dev');
     await t.pump();
     await t.tap(find.widgetWithText(FilledButton, 'Save'));
     await waitGone(t, find.text('About the celebration'));

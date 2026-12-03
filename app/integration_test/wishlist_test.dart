@@ -21,6 +21,8 @@ void main() {
     testWidgets('creates a $label wishlist as a draft owned by the signed-in user', (t) async {
       final uid = await uidOf('owner');
       await signInThroughUi(t);
+      await waitFor(t, find.text('New wishlist'));
+      await idle(t);
       await t.tap(find.text('New wishlist'));
       await waitFor(t, find.widgetWithText(ListTile, label));
       await t.tap(find.widgetWithText(ListTile, label));
@@ -42,7 +44,7 @@ void main() {
     await signInAndOpen(t, 'Aisha & Kabir');
     await t.tap(find.byType(Envelope));
     await waitFor(t, find.text('About the celebration'));
-    await t.enterText(find.widgetWithText(TextField, 'Your names'), 'Riya & Dev');
+    await typeInto(t, 'Your names', 'Riya & Dev');
     await t.enterText(find.widgetWithText(TextField, 'Thank-you line for guests'), 'Thanks from both of us.');
     await t.tap(find.byType(DropdownButtonFormField<String>));
     await t.pump(const Duration(milliseconds: 300));
