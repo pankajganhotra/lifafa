@@ -37,17 +37,17 @@ export default async function Wishlist(props: PageProps<"/[code]">) {
       </header>
 
       <h2 className="sr-only">What we&rsquo;re saving for</h2>
-      <ul className="mt-12 grid gap-3">
+      <ul className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-3">
         {snap.goals.map((g) => (
           <li key={g.id} className="rounded-[24px] border border-rule bg-card p-5">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-paper-2 text-ink"><GoalIcon name={g.icon} /></span>
-              <h3 className="min-w-0 flex-1 text-lg font-medium [overflow-wrap:anywhere]">{g.title}</h3>
               <span className={`flex items-center gap-1 text-sm tabular-nums ${g.pctFunded >= 100 ? "text-done" : "text-ink-soft"}`}>
-                {g.pctFunded >= 100 && <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-none stroke-current" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+                {g.pctFunded >= 100 && <svg viewBox="0 0 24 24" aria-hidden className="size-4 shrink-0 fill-none stroke-current" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
                 {g.pctFunded >= 100 ? "Fully funded" : `${g.pctFunded}%`}
               </span>
             </div>
+            <h3 className="mt-3 text-lg font-medium leading-snug [overflow-wrap:break-word]">{g.title}</h3>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-valuenow={g.pctFunded} aria-valuemin={0} aria-valuemax={100} aria-label={`${g.title}, ${g.pctFunded}% funded`}>
               <div className={`bar h-full rounded-full ${g.pctFunded >= 100 ? "bg-done" : "bg-accent"}`} style={{ width: `${Math.max(g.pctFunded, 2)}%` }} />
             </div>
