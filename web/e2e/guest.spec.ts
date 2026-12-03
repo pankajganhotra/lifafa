@@ -24,7 +24,7 @@ test("phone: Pay with UPI carries the exact upi:// link", async ({ page }, info)
   const pay = page.getByRole("link", { name: "Pay ₹2,100 with UPI" });
   await expect(pay).toHaveAttribute(
     "href",
-    "upi://pay?pa=demo%40okaxis&pn=Kabir%20Mehta&am=2100.00&tn=Shagun%20for%20Aisha%20%26%20Kabir&cu=INR",
+    "upi://pay?pa=demo%40okaxis&pn=Kabir%20Mehta&am=2100.00&tn=Shagun%20for%20Aisha%20%26%20Kabir%20%C2%B7%20Honeymoon%20in%20Europe&cu=INR",
   );
 });
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { chipAmounts, rupeesLabel, upiLink } from "@/lib/upi";
+import { chipAmounts, noteFor, rupeesLabel, upiLink } from "@/lib/upi";
 
 type Goal = { id: string; title: string };
 
@@ -17,9 +17,10 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
 
   const amountPaise = chip ?? Math.round(Number(custom.replace(/,/g, "")) * 100);
   const validAmount = Number.isFinite(amountPaise) && amountPaise >= 100 && amountPaise <= 50_000_000;
+  const goalTitle = goals.find((g) => g.id === goalId)?.title ?? null;
   const link = useMemo(
-    () => (validAmount ? upiLink({ vpa, payeeName, amountPaise, note: noteFor(name, couple) }) : null),
-    [validAmount, vpa, payeeName, amountPaise, couple, name],
+    () => (validAmount ? upiLink({ vpa, payeeName, amountPaise, note: noteFor(name, couple, goalTitle) }) : null),
+    [validAmount, vpa, payeeName, amountPaise, couple, name, goalTitle],
   );
 
   useEffect(() => setDesktop(!window.matchMedia("(pointer: coarse)").matches), []);
@@ -106,10 +107,4 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
       </p>
     </section>
   );
-}
-
-// Shows up in the couple's UPI app next to the amount, so they know who it was from.
-function noteFor(name: string, couple: string): string {
-  const n = name.trim();
-  return n ? `Shagun from ${n}` : `Shagun for ${couple}`;
 }
