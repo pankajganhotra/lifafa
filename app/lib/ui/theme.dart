@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tvc_core/tvc_core.dart';
 
+// One family (Inter, from tvc_core) for headings and body.
 // Same palette as the guest page (web/app/globals.css): warm paper, dark ink, sindoor red.
 const paper = Color(0xFFF6EFE3);
 const paper2 = Color(0xFFEFE5D4);
@@ -16,8 +17,9 @@ const lifafaLight = TvcPalette(
   brightness: Brightness.light,
   primary: accent,
   onPrimary: accentInk,
-  primaryContainer: Color(0xFFF3D9D3),
-  onPrimaryContainer: Color(0xFF410E0F),
+  // Onboarding disc uses the container pair: deep red fill, light glyph (strong focal point).
+  primaryContainer: accent,
+  onPrimaryContainer: accentInk,
   secondary: Color(0xFF8A5A1E),
   onSecondary: Color(0xFFFFFFFF),
   secondaryContainer: paper2,
@@ -61,7 +63,7 @@ const lifafaDark = TvcPalette(
 /// Lifafa keeps its tighter radii: md 12 (buttons, inputs), lg 14 (cards).
 TvcTokens _tokens(TvcPalette p) => TvcTokens.fromPalette(p).copyWith(radiusMd: 12, radiusLg: 14);
 
-ThemeData _theme(TvcPalette p) => tvcTheme(p, tokens: _tokens(p), displayFamily: 'NotoSerif');
+ThemeData _theme(TvcPalette p) => tvcTheme(p, tokens: _tokens(p), displayFamily: 'Inter', displayPackage: 'tvc_core');
 
 ThemeData lifafaTheme() => _theme(lifafaLight);
 /// Not wired into MaterialApp yet: screens still use the light constants (UI 2/2).
