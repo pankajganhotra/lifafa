@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide MaterialApp;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:lifafa/data/repo.dart';
-import 'package:lifafa/providers.dart';
 import 'package:lifafa/ui/app.dart';
 import 'package:lifafa/ui/theme.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tvc_core/tvc_core.dart';
 
