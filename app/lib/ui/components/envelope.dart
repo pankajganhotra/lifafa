@@ -60,7 +60,7 @@ class Envelope extends StatelessWidget {
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _FlapPainter(
-                      scheme.primaryContainer,
+                      Color.alphaBlend(scheme.primary.withValues(alpha: .14), scheme.surfaceContainerLow),
                       scheme.outlineVariant,
                     ),
                   ),
