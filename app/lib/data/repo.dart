@@ -14,6 +14,7 @@ class LifafaRepo {
   CollectionReference<Map<String, dynamic>> _goals(String eventId) => _events.doc(eventId).collection('goals');
   CollectionReference<Map<String, dynamic>> _register(String eventId) =>
       _events.doc(eventId).collection('contributions');
+  CollectionReference<Map<String, dynamic>> _claims(String eventId) => _events.doc(eventId).collection('claims');
   DocumentReference<Map<String, dynamic>> _snapshot(String code) => db.collection('publicSnapshots').doc(code);
 
   Stream<List<LifafaEvent>> myEvents(String uid) {
@@ -30,6 +31,24 @@ class LifafaRepo {
   Stream<List<Contribution>> register(String eventId) => _register(eventId)
       .snapshots()
       .map((q) => q.docs.map(Contribution.fromDoc).toList()..sort((a, b) => b.receivedAt.compareTo(a.receivedAt)));
+
+  /// Guests' pending "I've paid" claims, oldest first.
+  Stream<List<Claim>> claims(String eventId) => _claims(eventId)
+      .snapshots()
+      .map((q) => q.docs.map(Claim.fromDoc).toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt)));
+
+  /// Confirm: one batch creates the register entry (channel upi) and deletes the claim, then totals and the
+  /// public snapshot are brought up to date.
+  Future<void> confirmClaim(String eventId, Claim c) async {
+    final batch = db.batch();
+    batch.set(_register(eventId).doc(), c.toContribution().toMap());
+    batch.delete(_claims(eventId).doc(c.id));
+    await batch.commit();
+    await _syncTotals(eventId);
+  }
+
+  /// Deny: the claim is deleted and counts nowhere.
+  Future<void> denyClaim(String eventId, String claimId) => _claims(eventId).doc(claimId).delete();
 
   /// A new draft event with a free share code. Guests see nothing until it is published.
   Future<String> createEvent({required String uid, required String type}) async {
@@ -128,6 +147,9 @@ class LifafaRepo {
       batch.delete(d.reference);
     }
     for (final d in (await _register(eventId).get()).docs) {
+      batch.delete(d.reference);
+    }
+    for (final d in (await _claims(eventId).get()).docs) {
       batch.delete(d.reference);
     }
     batch.delete(_snapshot(e.shareCode));

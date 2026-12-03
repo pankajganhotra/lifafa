@@ -2,11 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { sendClaim } from "@/lib/claim";
 import { chipAmounts, noteFor, rupeesLabel, upiLink } from "@/lib/upi";
 
 type Goal = { id: string; title: string };
 
-export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string; vpa: string; payeeName: string; couple: string; goals: Goal[] }) {
+export function GiveForm({ code, eventId, project, vpa, payeeName, couple, goals }: {
+  code: string; eventId?: string; project?: string; vpa: string; payeeName: string; couple: string; goals: Goal[];
+}) {
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [needName, setNeedName] = useState(false);
   const [goalId, setGoalId] = useState<string | null>(goals[0]?.id ?? null);
   const [chip, setChip] = useState<number | null>(chipAmounts[1]!);
   const [custom, setCustom] = useState("");
@@ -30,6 +38,21 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
     import("qrcode").then((q) => q.toString(link, { type: "svg", margin: 1, color: { dark: "#2a1c12", light: "#fbf7f0" } })).then((s) => live && setQr(s));
     return () => { live = false; };
   }, [desktop, link]);
+
+  // The demo page has no Firebase: fake success. On a write error the guest sees it and can still continue.
+  async function letThemKnow() {
+    if (sendError) return router.push(`/${code}/thanks`);
+    if (!name.trim()) return setNeedName(true);
+    setNeedName(false);
+    setSending(true);
+    try {
+      if (eventId && project) await sendClaim(project, eventId, { guestName: name.trim(), amountPaise, goalId, note: "" });
+      router.push(`/${code}/thanks`);
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : "Could not send");
+      setSending(false);
+    }
+  }
 
   const chipClass = (on: boolean) =>
     `press min-h-12 rounded-full border px-4 text-base ${on ? "border-ink bg-ink text-paper" : "border-rule bg-card text-ink hover:border-ink"}`;
@@ -74,8 +97,8 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
       </fieldset>
 
       <label className="mt-6 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
-        Your name (goes in the payment note)
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40}
+        Your name (goes in the payment note and to the couple)
+        <input value={name} onChange={(e) => { setName(e.target.value); setNeedName(false); }} autoComplete="name" maxLength={40}
           className="min-h-12 w-full min-w-0 rounded-2xl border border-rule bg-paper px-4 text-base text-ink focus:border-ink" />
       </label>
 
@@ -97,13 +120,19 @@ export function GiveForm({ code, vpa, payeeName, couple, goals }: { code: string
       )}
 
       {(opened || desktop) && (
-        <Link href={`/${code}/thanks`} className="press mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-ink text-base">
-          Done
-        </Link>
+        <>
+          <button type="button" onClick={letThemKnow} disabled={sending || !validAmount}
+            className="press mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-ink text-base disabled:opacity-60">
+            {sending ? "Sending…" : sendError ? "Continue" : "I\u2019ve paid, let them know"}
+          </button>
+          {needName && <p role="alert" className="mt-2 text-sm text-ink">So they know who it&rsquo;s from, add your name above.</p>}
+          {sendError && <p role="alert" className="mt-2 text-sm text-ink">{sendError}. Your payment is not affected.</p>}
+          <Link href={`/${code}/thanks`} className="mt-3 block text-center text-sm text-ink-soft underline underline-offset-4">Skip</Link>
+        </>
       )}
 
       <p className="mt-6 text-sm leading-6 text-ink-soft">
-        Your UPI app pays {payeeName} directly. Shagun Lifafa never holds money or records what you gave; the couple sees it in their own UPI app.
+        Your UPI app pays {payeeName} directly. Shagun Lifafa never holds money. If you tap &ldquo;I&rsquo;ve paid, let them know&rdquo;, your name and the amount are sent to the couple so they can thank you.
       </p>
     </section>
   );

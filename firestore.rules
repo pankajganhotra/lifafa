@@ -38,6 +38,22 @@ service cloud.firestore {
         allow read, write: if isHost(eventId);
       }
 
+      // "I've paid" claims from guests: the one thing a guest can write, no sign-in. Only while the event is live,
+      // with a fixed set of fields. Guests cannot read them back; the couple's app confirms (-> register) or
+      // denies (delete) each one, so a claim never counts toward a goal on its own.
+      match /claims/{claimId} {
+        allow read, delete: if isHost(eventId);
+        allow create: if event(eventId).status == 'live'
+          && request.resource.data.keys().hasOnly(['guestName', 'amountPaise', 'goalId', 'note', 'createdAt'])
+          && request.resource.data.guestName is string
+          && request.resource.data.guestName.size() >= 1 && request.resource.data.guestName.size() <= 40
+          && request.resource.data.amountPaise is int
+          && request.resource.data.amountPaise >= 100 && request.resource.data.amountPaise <= 50000000
+          && (request.resource.data.goalId == null || request.resource.data.goalId is string)
+          && request.resource.data.note is string && request.resource.data.note.size() <= 280
+          && request.resource.data.createdAt == request.time;
+      }
+
       // The shagun register: kept by hand by the couple and co-hosts (UPI, cash or gifts).
       match /contributions/{id} {
         allow read, delete: if isHost(eventId);

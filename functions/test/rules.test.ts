@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, deleteDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, deleteDoc, where } from "firebase/firestore";
 
 // Runs only against the Firestore emulator (CI: `firebase emulators:exec`).
 const run = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
@@ -66,5 +66,46 @@ run("firestore rules", () => {
     await assertFails(updateDoc(doc(as("cohost"), "events/e1"), { vpa: "thief@ybl" }));
     await assertSucceeds(updateDoc(doc(as("cohost"), "events/e1"), { title: "Aisha & Kabir" }));
     await assertSucceeds(updateDoc(doc(as("owner"), "events/e1"), { vpa: "kabir@ybl" }));
+  });
+
+  describe("guest claims", () => {
+    const claim = () => ({ guestName: "Sunita", amountPaise: 210000, goalId: "g1", note: "Congrats", createdAt: serverTimestamp() });
+    beforeEach(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await setDoc(doc(db, "events/e1"), { ownerUid: "owner", coHostUids: ["cohost"], vpa: "kabir@okaxis", title: "A & K", shareCode: "K7Q2M9XPA", status: "live" });
+        await setDoc(doc(db, "events/e2"), { ownerUid: "owner", coHostUids: [], status: "draft" });
+        await setDoc(doc(db, "events/e1/claims/k1"), { guestName: "Sunita", amountPaise: 100, goalId: null, note: "", createdAt: new Date() });
+      });
+    });
+    it("an anonymous guest creates a claim on a live event", async () => {
+      await assertSucceeds(setDoc(doc(as(null), "events/e1/claims/n1"), claim()));
+      await assertSucceeds(setDoc(doc(as(null), "events/e1/claims/n2"), { ...claim(), goalId: null, note: "" }));
+    });
+    it("a claim on a draft event fails", async () => {
+      await assertFails(setDoc(doc(as(null), "events/e2/claims/n1"), claim()));
+    });
+    it("extra fields, a bad name, a bad amount or a forged time fail", async () => {
+      const db = as(null);
+      await assertFails(setDoc(doc(db, "events/e1/claims/x1"), { ...claim(), channel: "upi" }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x2"), { ...claim(), guestName: "" }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x3"), { ...claim(), guestName: "n".repeat(41) }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x4"), { ...claim(), amountPaise: 99 }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x5"), { ...claim(), amountPaise: 50_000_001 }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x6"), { ...claim(), amountPaise: 100.5 }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x7"), { ...claim(), note: "n".repeat(281) }));
+      await assertFails(setDoc(doc(db, "events/e1/claims/x8"), { ...claim(), createdAt: new Date(0) }));
+    });
+    it("a guest cannot read, change or delete a claim", async () => {
+      await assertFails(getDoc(doc(as(null), "events/e1/claims/k1")));
+      await assertFails(getDocs(collection(as(null), "events/e1/claims")));
+      await assertFails(updateDoc(doc(as(null), "events/e1/claims/k1"), { amountPaise: 999999 }));
+      await assertFails(deleteDoc(doc(as(null), "events/e1/claims/k1")));
+      await assertFails(getDoc(doc(as("stranger"), "events/e1/claims/k1")));
+    });
+    it("hosts read and delete claims", async () => {
+      await assertSucceeds(getDocs(collection(as("cohost"), "events/e1/claims")));
+      await assertSucceeds(deleteDoc(doc(as("owner"), "events/e1/claims/k1")));
+    });
   });
 });

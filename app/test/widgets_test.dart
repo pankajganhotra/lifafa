@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,6 +156,52 @@ void main() {
     expect((await db.collection('events').where('ownerUid', isEqualTo: 'u1').get()).docs, isEmpty);
     expect(auth.calls, ['deleteUser', 'signOut']);
   });
+
+  group('claims', () {
+    Future<void> seed() async {
+      await repo.saveGoals(id, [Goal(id: '', title: 'Honeymoon', targetPaise: 1000000)]);
+      final g = (await repo.goals(id).first).first;
+      await db.collection('events').doc(id).collection('claims').add({
+        'guestName': 'Sunita', 'amountPaise': 210000, 'goalId': g.id, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2027, 2, 14, 18, 30)),
+      });
+    }
+
+    testWidgets('Confirm adds a register row and removes the claim', (t) async {
+      await seed();
+      await pump(t, EventScreen(eventId: id));
+      expect(find.byKey(const Key('claims-badge')), findsOneWidget);
+      await t.tap(find.text('Register'));
+      await t.pumpAndSettle();
+      expect(find.text('To confirm (1)'), findsOneWidget);
+      expect(find.text('Check your UPI app for this payment before confirming.'), findsOneWidget);
+      expect(find.textContaining('Sunita · ₹2,100'), findsOneWidget);
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      expect(find.text('To confirm (1)'), findsNothing);
+      expect((await repo.register(id).first).single.guestName, 'Sunita');
+      expect(find.text('Sunita'), findsOneWidget);
+      expect((await repo.goals(id).first).first.confirmedPaise, 210000);
+    });
+
+    testWidgets('Deny asks first, then removes the claim and adds nothing', (t) async {
+      await seed();
+      await pump(t, EventScreen(eventId: id));
+      await t.tap(find.text('Register'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Deny'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Keep'));
+      await t.pumpAndSettle();
+      expect(find.text('To confirm (1)'), findsOneWidget);
+      await t.tap(find.text('Deny'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('deny-confirm')));
+      await t.pumpAndSettle();
+      expect(find.text('To confirm (1)'), findsNothing);
+      expect(await repo.register(id).first, isEmpty);
+      expect((await repo.goals(id).first).first.confirmedPaise, 0);
+    });
+  });
 }
 
 class _FakeAuth implements AuthActions {
@@ -166,3 +213,4 @@ class _FakeAuth implements AuthActions {
   @override
   Future<void> signInWithGoogle() async => calls.add('signInWithGoogle');
 }
+
