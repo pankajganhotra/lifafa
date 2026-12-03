@@ -127,7 +127,7 @@ export function GiveForm({ code, eventId, project, vpa, payeeName, couple, goals
           </button>
           {needName && <p role="alert" className="mt-2 text-sm text-ink">So they know who it&rsquo;s from, add your name above.</p>}
           {sendError && <p role="alert" className="mt-2 text-sm text-ink">{sendError}. Your payment is not affected.</p>}
-          <Link href={`/${code}/thanks`} className="mt-3 block text-center text-sm text-ink-soft underline underline-offset-4">Skip</Link>
+          <Link href={`/${code}/thanks`} prefetch={false} className="mt-3 block text-center text-sm text-ink-soft underline underline-offset-4">Skip</Link>
         </>
       )}
 
