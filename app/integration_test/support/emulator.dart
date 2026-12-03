@@ -63,7 +63,7 @@ var _emulatorsWired = false;
 
 Future<void> setUpEmulators() async {
   SharedPreferences.setMockInitialValues({_onboardingSeenKey: true});
-  if (Firebase.apps.isEmpty) {
+  try {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
         apiKey: 'demo-api-key',
@@ -72,6 +72,8 @@ Future<void> setUpEmulators() async {
         projectId: _demoProjectId,
       ),
     );
+  } on FirebaseException catch (e) {
+    if (e.code != 'duplicate-app') rethrow;
   }
   if (_emulatorsWired) return;
   _emulatorsWired = true;
