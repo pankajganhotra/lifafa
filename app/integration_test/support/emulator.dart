@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tvc_core/tvc_core.dart';
 
 /// Runs against the Firebase emulators from `firebase.e2e.json` (project demo-lifafa). Never production.
-const projectId = 'demo-lifafa';
+const _demoProjectId = 'demo-lifafa';
 const _firestorePort = 8186;
 const _authPort = 9199;
 const _onboardingSeenKey = 'tvc_onboarding_seen_v1';
@@ -56,16 +56,25 @@ Future<String> uidOf(String account) async {
   return uid;
 }
 
+/// Project id of the app the tests talk to. On Android the native default app already exists (from google-services.json).
+String get projectId => Firebase.app().options.projectId;
+
+var _emulatorsWired = false;
+
 Future<void> setUpEmulators() async {
   SharedPreferences.setMockInitialValues({_onboardingSeenKey: true});
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: 'demo-api-key',
-      appId: '1:1234567890:web:e2e',
-      messagingSenderId: '1234567890',
-      projectId: projectId,
-    ),
-  );
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'demo-api-key',
+        appId: '1:1234567890:web:e2e',
+        messagingSenderId: '1234567890',
+        projectId: _demoProjectId,
+      ),
+    );
+  }
+  if (_emulatorsWired) return;
+  _emulatorsWired = true;
   FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', _firestorePort);
   await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', _authPort);
 }
@@ -148,7 +157,7 @@ Future<Map<String, dynamic>?> docData(String path) async {
   return snap.data();
 }
 
-final _restBase = 'http://127.0.0.1:$_firestorePort/v1/projects/$projectId/databases/(default)/documents';
+String get _restBase => 'http://127.0.0.1:$_firestorePort/v1/projects/$projectId/databases/(default)/documents';
 
 /// Reads a document as the emulator admin (rules bypassed), to check what a write really left behind.
 Future<Map<String, dynamic>?> adminDoc(String path) async {

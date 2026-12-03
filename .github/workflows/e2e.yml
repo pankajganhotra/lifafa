@@ -10,7 +10,7 @@ on:
 
 jobs:
   e2e:
-    uses: pankajganhotra/tvc-core/.github/workflows/flutter-e2e.yml@e2e-android-ci
+    uses: pankajganhotra/tvc-core/.github/workflows/flutter-e2e.yml@main
     with:
       working-directory: app
       firebase-project: demo-lifafa
