@@ -99,11 +99,11 @@ export function GiveForm({ code, eventId, project, vpa, payeeName, couple, goals
       <label className="mt-6 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
         Your name (goes in the payment note and to the couple)
         <input value={name} onChange={(e) => { setName(e.target.value); setNeedName(false); }} autoComplete="name" maxLength={40}
-          className="min-h-12 w-full min-w-0 rounded-2xl border border-rule bg-paper px-4 text-base text-ink focus:border-ink" />
+          className="min-h-12 w-full min-w-0 rounded-2xl border border-ink-soft/50 bg-paper px-4 text-base text-ink focus:border-ink" />
       </label>
 
       {desktop && qr ? (
-        <div className="mt-8 grid items-center gap-6 sm:grid-cols-[180px_1fr]">
+        <div className="mt-8 mb-4 grid items-center gap-6 sm:grid-cols-[180px_1fr]">
           <div className="w-[180px] overflow-hidden rounded-2xl border border-rule" dangerouslySetInnerHTML={{ __html: qr }} />
           <p className="leading-7 text-ink-soft">
             Scan with any UPI app on your phone to pay {validAmount ? rupeesLabel(amountPaise) : ""} to <strong className="text-ink">{payeeName}</strong>
@@ -113,7 +113,7 @@ export function GiveForm({ code, eventId, project, vpa, payeeName, couple, goals
       ) : (
         <a
           href={link ?? undefined} aria-disabled={!link} onClick={() => setOpened(true)}
-          className={`press mt-8 flex min-h-14 w-full items-center justify-center rounded-full text-lg ${link ? "bg-accent text-accent-ink" : "pointer-events-none bg-rule text-ink-soft"}`}
+          className={`press mt-8 flex min-h-14 w-full items-center justify-center rounded-full px-5 py-3 text-center text-lg leading-snug [overflow-wrap:anywhere] ${link ? "bg-accent text-accent-ink" : "pointer-events-none bg-rule text-ink-soft"}`}
         >
           {validAmount ? `Pay ${rupeesLabel(amountPaise)} with UPI` : "Choose an amount"}
         </a>
