@@ -144,3 +144,31 @@ class Contribution {
         'receivedAt': Timestamp.fromDate(receivedAt),
       };
 }
+
+/// A guest's "I've paid" claim (`events/<id>/claims`). Pending until the couple confirms (-> a register entry) or
+/// denies (deleted). It never counts toward a goal on its own.
+class Claim {
+  Claim({required this.id, required this.guestName, required this.amountPaise, this.goalId, this.note = '', required this.createdAt});
+
+  final String id, guestName, note;
+  final String? goalId;
+  final int amountPaise;
+  final DateTime createdAt;
+
+  factory Claim.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data() ?? {};
+    final at = m['createdAt'];
+    return Claim(
+      id: d.id,
+      guestName: m['guestName'] as String? ?? '',
+      amountPaise: (m['amountPaise'] as num?)?.toInt() ?? 0,
+      goalId: m['goalId'] as String?,
+      note: m['note'] as String? ?? '',
+      // A just-written claim has a null server timestamp until the server acknowledges it.
+      createdAt: at is Timestamp ? at.toDate() : DateTime.now(),
+    );
+  }
+
+  Contribution toContribution() => Contribution(
+      id: '', guestName: guestName, channel: 'upi', amountPaise: amountPaise, goalId: goalId, note: note, receivedAt: createdAt);
+}

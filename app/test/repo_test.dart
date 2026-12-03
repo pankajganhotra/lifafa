@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifafa/data/repo.dart';
@@ -93,5 +94,26 @@ void main() {
     expect((await db.collection('events').doc(id).collection('contributions').get()).docs, isEmpty);
     expect((await db.collection('publicSnapshots').doc(code).get()).exists, isFalse);
     expect((await db.collection('events').doc(other).get()).exists, isTrue);
+  });
+
+  test('claims: confirm adds a upi register entry and updates totals; deny adds nothing', () async {
+    await repo.setStatus(id, 'live');
+    final g1 = (await goals()).first;
+    final claims = db.collection('events').doc(id).collection('claims');
+    await claims.add({'guestName': 'Rohit', 'amountPaise': 110000, 'goalId': g1.id, 'note': 'hi', 'createdAt': Timestamp.fromDate(DateTime(2027, 2, 14))});
+    await claims.add({'guestName': 'Nobody', 'amountPaise': 500000, 'goalId': g1.id, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2027, 2, 15))});
+    var pending = await repo.claims(id).first;
+    expect(pending.map((c) => c.guestName), ['Rohit', 'Nobody']);
+    expect((await goals()).first.confirmedPaise, 0); // pending claims never move the bars
+
+    await repo.confirmClaim(id, pending.first);
+    await repo.denyClaim(id, pending.last.id);
+    expect(await repo.claims(id).first, isEmpty);
+    final reg = await repo.register(id).first;
+    expect(reg.single.guestName, 'Rohit');
+    expect(reg.single.channel, 'upi');
+    expect(reg.single.goalId, g1.id);
+    expect(reg.single.receivedAt, DateTime(2027, 2, 14));
+    expect((await goals()).first.confirmedPaise, 110000);
   });
 }

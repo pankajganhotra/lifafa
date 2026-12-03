@@ -67,6 +67,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     ));
   }
 
+  void _confirm(Claim c) {
+    unawaited(ref.read(repoProvider).confirmClaim(widget.event.id, c));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added ${formatInr(c.amountPaise)} from ${c.guestName} to the register')));
+  }
+
+  Future<void> _deny(Claim c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('Deny ${c.guestName}\u2019s ${formatInr(c.amountPaise)}?'),
+        content: const Text('It will not be added to the register or count toward any goal.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Keep')),
+          TextButton(key: const Key('deny-confirm'), onPressed: () => Navigator.pop(d, true), child: const Text('Deny')),
+        ],
+      ),
+    );
+    if (ok == true) unawaited(ref.read(repoProvider).denyClaim(widget.event.id, c.id));
+  }
+
   Future<void> _export(List<Contribution> entries) async {
     final bytes = utf8.encode(registerCsv(entries, widget.goals));
     final name = widget.event.coupleNames.isEmpty ? 'shagun-register' : 'shagun-${widget.event.coupleNames}';
@@ -79,6 +99,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final reg = ref.watch(registerProvider(widget.event.id));
+    final claims = ref.watch(claimsProvider(widget.event.id)).value ?? const <Claim>[];
     return reg.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('$e')),
@@ -114,6 +135,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ]),
                 ]),
               ),
+              ClaimsSection(claims: claims, goals: widget.goals, onConfirm: _confirm, onDeny: _deny),
               SizedBox(height: k.md),
               Row(children: [
                 Expanded(
@@ -162,6 +184,55 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Guests' "I've paid" claims waiting for the couple. Pending claims are not in any total.
+class ClaimsSection extends StatelessWidget {
+  const ClaimsSection({super.key, required this.claims, required this.goals, required this.onConfirm, required this.onDeny});
+  final List<Claim> claims;
+  final List<Goal> goals;
+  final void Function(Claim) onConfirm;
+  final void Function(Claim) onDeny;
+
+  @override
+  Widget build(BuildContext context) {
+    if (claims.isEmpty) return const SizedBox.shrink();
+    final k = context.tvcOrDefault;
+    final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(color: scheme.onSurfaceVariant);
+    final when = MaterialLocalizations.of(context);
+    return Padding(
+      padding: EdgeInsets.only(top: k.md),
+      child: TvcCard(
+        key: const Key('claims-section'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('To confirm (${claims.length})', style: Theme.of(context).textTheme.titleMedium),
+          SizedBox(height: k.xs),
+          Text('Check your UPI app for this payment before confirming.', style: muted),
+          for (final c in claims) ...[
+            SizedBox(height: k.md),
+            Text('${c.guestName} · ${formatInr(c.amountPaise)}', style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              [
+                goals.where((g) => g.id == c.goalId).firstOrNull?.title ?? 'No particular goal',
+                if (c.note.isNotEmpty) c.note,
+                '${when.formatShortDate(c.createdAt)}, ${when.formatTimeOfDay(TimeOfDay.fromDateTime(c.createdAt))}',
+              ].join(' · '),
+              style: muted,
+            ),
+            SizedBox(height: k.xs),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(spacing: k.sm, children: [
+                TextButton(key: Key('deny-${c.id}'), onPressed: () => onDeny(c), child: const Text('Deny')),
+                FilledButton(key: Key('confirm-${c.id}'), onPressed: () => onConfirm(c), child: const Text('Confirm')),
+              ]),
+            ),
+          ],
+        ]),
+      ),
     );
   }
 }

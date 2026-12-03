@@ -36,6 +36,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
   Widget build(BuildContext context) {
     final ev = ref.watch(eventProvider(widget.eventId));
     final goals = ref.watch(goalsProvider(widget.eventId));
+    final pending = ref.watch(claimsProvider(widget.eventId)).value?.length ?? 0;
     final e = ev.value;
     final g = goals.value;
     if (e == null || g == null) {
@@ -66,10 +67,18 @@ class _EventScreenState extends ConsumerState<EventScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Wishlist'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Register'),
-          NavigationDestination(icon: Icon(Icons.ios_share), label: 'Share'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Wishlist'),
+          NavigationDestination(
+            icon: Badge(
+              key: const Key('claims-badge'),
+              isLabelVisible: pending > 0,
+              label: Text('$pending'),
+              child: const Icon(Icons.menu_book_outlined),
+            ),
+            label: 'Register',
+          ),
+          const NavigationDestination(icon: Icon(Icons.ios_share), label: 'Share'),
         ],
       ),
     );

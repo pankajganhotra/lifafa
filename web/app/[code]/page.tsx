@@ -60,7 +60,7 @@ export default async function Wishlist(props: PageProps<"/[code]">) {
           The couple has closed this wishlist. Thank you for thinking of them.
         </p>
       ) : (
-        <GiveForm code={snap.shareCode} vpa={snap.vpa} payeeName={snap.payeeName} couple={snap.coupleNames}
+        <GiveForm code={snap.shareCode} eventId={snap.eventId} project={process.env.FIREBASE_PROJECT_ID} vpa={snap.vpa} payeeName={snap.payeeName} couple={snap.coupleNames}
           goals={snap.goals.filter((g) => g.pctFunded < 100).map(({ id, title }) => ({ id, title }))} />
       )}
 
