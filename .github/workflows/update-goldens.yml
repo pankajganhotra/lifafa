@@ -1,7 +1,8 @@
-# Manual: regenerate golden images on the CI runner (goldens are never built on the laptop) and commit them to the branch.
+# Temporary (TVCA-237, removed before merge): regenerate golden images on the CI runner (goldens are never built on the laptop) and commit them to the branch.
 name: Update goldens
 on:
-  workflow_dispatch:
+  push:
+    branches: [tvca-237-onboarding-type]
 permissions:
   contents: write
 jobs:
