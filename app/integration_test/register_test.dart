@@ -43,10 +43,10 @@ void main() {
     await _addEntry(t, name: 'Rohit Sharma', amount: '1100');
     expect(_total(t), '₹1,100');
 
-    await _addEntry(t, name: 'Meera Iyer', channel: 'cash', amount: '501.50');
+    await _addEntry(t, name: 'Meera Iyer', channel: 'Cash', amount: '501.50');
     expect(_total(t), '₹1,601.50');
 
-    await _addEntry(t, name: 'Aunt Sunita', channel: 'gift');
+    await _addEntry(t, name: 'Aunt Sunita', channel: 'Gift');
     expect(_total(t), '₹1,601.50', reason: 'a gift may have no value');
     expect(find.text('3 entries'), findsOneWidget);
 

@@ -82,6 +82,7 @@ void main() {
     await t.tap(find.text('Add goals'));
     await waitFor(t, find.byKey(const Key('save-goals')));
     for (var i = 0; i < 5; i++) {
+      await t.ensureVisible(find.text('Add a goal'));
       await t.tap(find.text('Add a goal'));
       await t.pump();
     }
