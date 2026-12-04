@@ -8,17 +8,20 @@ service cloud.firestore {
       return signedIn() && (event(eventId).ownerUid == request.auth.uid || request.auth.uid in event(eventId).coHostUids);
     }
 
-    // The only thing guests can read. No server: the couple's app publishes it, and only the owner of
-    // the event whose share code this is may write it, with a fixed set of fields (no names or amounts).
+    // The only thing guests can read. No server: the couple's app publishes it, and only a host (owner or co-host)
+    // of the event whose share code this is may write it, with a fixed set of fields (no names or amounts).
+    // A co-host cannot change the UPI ID, so the snapshot's vpa and payeeName must equal the event's.
     match /publicSnapshots/{code} {
       allow read: if true;
       allow create, update: if signedIn()
         && request.resource.data.eventId is string
-        && isOwner(request.resource.data.eventId)
+        && isHost(request.resource.data.eventId)
         && event(request.resource.data.eventId).shareCode == code
+        && request.resource.data.vpa == event(request.resource.data.eventId).vpa
+        && request.resource.data.payeeName == event(request.resource.data.eventId).payeeName
         && request.resource.data.keys().hasOnly(['eventId', 'shareCode', 'title', 'coupleNames', 'type', 'date',
              'vpa', 'payeeName', 'status', 'thankYou', 'goals', 'updatedAt']);
-      allow delete: if signedIn() && isOwner(resource.data.eventId);
+      allow delete: if signedIn() && isHost(resource.data.eventId);
     }
 
     match /events/{eventId} {
