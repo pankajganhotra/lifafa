@@ -43,7 +43,7 @@ dependencies:
     git:
       url: https://github.com/pankajganhotra/tvc-core.git
       path: packages/tvc_core
-      ref: v0.4.1
+      ref: 25dbc2d
   share_plus: ^13.3.1
   qr_flutter: ^4.1.0
   url_launcher: ^6.3.3
