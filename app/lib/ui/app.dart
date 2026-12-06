@@ -65,7 +65,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Shagun Lifafa', style: t.headlineMedium),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Shagun Lifafa', maxLines: 1, softWrap: false, style: t.headlineMedium)),
               const SizedBox(height: 12),
               Text(
                 'List what you are saving for. Guests give their shagun by UPI, straight to you, '
@@ -76,7 +76,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(error!, style: const TextStyle(color: accent))),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: busy ? null : _signIn, child: Text(busy ? 'Signing in…' : 'Continue with Google')),
+                child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)), onPressed: busy ? null : _signIn, child: Text(busy ? 'Signing in…' : 'Continue with Google')),
               ),
               const SizedBox(height: 12),
               Text('Money never passes through the app.', style: t.bodySmall?.copyWith(color: inkSoft)),
