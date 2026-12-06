@@ -76,7 +76,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(error!, style: const TextStyle(color: accent))),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)), onPressed: busy ? null : _signIn, child: Text(busy ? 'Signing in…' : 'Continue with Google')),
+                child: FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), visualDensity: VisualDensity.standard), onPressed: busy ? null : _signIn, child: Text(busy ? 'Signing in…' : 'Continue with Google')),
               ),
               const SizedBox(height: 12),
               Text('Money never passes through the app.', style: t.bodySmall?.copyWith(color: inkSoft)),
