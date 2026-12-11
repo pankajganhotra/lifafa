@@ -108,4 +108,25 @@ run("firestore rules", () => {
       await assertSucceeds(deleteDoc(doc(as("owner"), "events/e1/claims/k1")));
     });
   });
+  describe("site signups", () => {
+    const su = () => ({ email: "a@b.in", product: "kafila-run", source: "hero", createdAt: serverTimestamp() });
+    it("anyone adds a signup for a known product", async () => {
+      await assertSucceeds(setDoc(doc(as(null), "siteSignups/s1"), su()));
+      await assertSucceeds(setDoc(doc(as(null), "siteSignups/s2"), { ...su(), product: "openpace" }));
+    });
+    it("bad email, unknown product, extra fields or a forged time fail", async () => {
+      const db = as(null);
+      await assertFails(setDoc(doc(db, "siteSignups/x1"), { ...su(), email: "not-an-email" }));
+      await assertFails(setDoc(doc(db, "siteSignups/x2"), { ...su(), product: "drape" }));
+      await assertFails(setDoc(doc(db, "siteSignups/x3"), { ...su(), name: "A" }));
+      await assertFails(setDoc(doc(db, "siteSignups/x4"), { ...su(), createdAt: new Date(0) }));
+    });
+    it("nobody reads, lists, changes or deletes signups", async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "siteSignups/k1"), { email: "a@b.in" }); });
+      await assertFails(getDoc(doc(as(null), "siteSignups/k1")));
+      await assertFails(getDocs(collection(as("owner"), "siteSignups")));
+      await assertFails(updateDoc(doc(as(null), "siteSignups/k1"), { email: "c@d.in" }));
+      await assertFails(deleteDoc(doc(as("owner"), "siteSignups/k1")));
+    });
+  });
 });

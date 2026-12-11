@@ -65,5 +65,18 @@ service cloud.firestore {
           && request.resource.data.amountPaise is int && request.resource.data.amountPaise >= 0;
       }
     }
+
+    // Waitlist / Android-test signups from the TVC product sites (kafila-run, openpace, lifafa intro pages).
+    // Create-only, no reads: the site's server route writes one email per signup; we count them with admin access.
+    // Kept in this project only because a new Firebase project hit the GCP quota; it touches no app data.
+    match /siteSignups/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'product', 'source', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 6 && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && request.resource.data.product in ['kafila-run', 'openpace', 'lifafa']
+        && request.resource.data.source is string && request.resource.data.source.size() <= 40
+        && request.resource.data.createdAt == request.time;
+    }
   }
 }
