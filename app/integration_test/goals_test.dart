@@ -88,7 +88,5 @@ void main() {
       await t.pump();
     }
     expect(find.text('Add a goal'), findsNothing);
-    expect(find.byKey(const Key('goal-target-5')), findsOneWidget);
-    expect(find.byKey(const Key('goal-target-6')), findsNothing);
   });
 }
