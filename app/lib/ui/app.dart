@@ -193,7 +193,7 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: color.withValues(alpha: .4))),
-      child: Text(label, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w600)),
+      child: Text(label, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
     );
   }
 }
