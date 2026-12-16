@@ -81,11 +81,14 @@ void main() {
     await signInAndOpen(t, 'Aisha & Kabir');
     await t.tap(find.text('Add goals'));
     await waitFor(t, find.byKey(const Key('save-goals')));
-    for (var i = 0; i < 6; i++) {
+    // The editor starts with one row; keep adding until the button goes away.
+    for (var i = 0; i < 6 && find.text('Add a goal').evaluate().isNotEmpty; i++) {
       await t.ensureVisible(find.text('Add a goal'));
       await t.tap(find.text('Add a goal'));
       await t.pump();
     }
     expect(find.text('Add a goal'), findsNothing);
+    expect(find.byKey(const Key('goal-target-5')), findsOneWidget);
+    expect(find.byKey(const Key('goal-target-6')), findsNothing);
   });
 }
