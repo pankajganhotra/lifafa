@@ -43,7 +43,7 @@ class ShareCard extends StatelessWidget {
               Text(
                 occasion.toUpperCase(),
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 16,
                   letterSpacing: 2,
                   color: _soft,
                 ),
