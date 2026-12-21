@@ -129,4 +129,31 @@ run("firestore rules", () => {
       await assertFails(deleteDoc(doc(as("owner"), "siteSignups/k1")));
     });
   });
+
+  describe("inviteWaitlist", () => {
+    const w = () => ({ name: "Aisha", contact: "aisha@example.in", contactKind: "email", weddingMonth: "2027-02", guests: 250, payNow: "maybe", source: "reddit", createdAt: serverTimestamp() });
+    it("anyone can add a waitlist entry with email or WhatsApp", async () => {
+      await assertSucceeds(setDoc(doc(as(null), "inviteWaitlist/w1"), w()));
+      await assertSucceeds(setDoc(doc(as(null), "inviteWaitlist/w2"), { ...w(), contact: "+919876543210", contactKind: "whatsapp", payNow: "yes" }));
+    });
+    it("bad contact, month, guests, answer, extra fields or a forged time fail", async () => {
+      const db = as(null);
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x1"), { ...w(), contact: "not-an-email" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x2"), { ...w(), contactKind: "whatsapp" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x3"), { ...w(), weddingMonth: "2027-13" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x4"), { ...w(), guests: 0 }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x5"), { ...w(), guests: 2.5 }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x6"), { ...w(), payNow: "sure" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x7"), { ...w(), email: "a@b.in" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x8"), { ...w(), createdAt: new Date(0) }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/x9"), { ...w(), name: "" }));
+    });
+    it("nobody reads, lists, changes or deletes entries", async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "inviteWaitlist/k1"), { name: "A" }); });
+      await assertFails(getDoc(doc(as(null), "inviteWaitlist/k1")));
+      await assertFails(getDocs(collection(as("owner"), "inviteWaitlist")));
+      await assertFails(updateDoc(doc(as(null), "inviteWaitlist/k1"), { name: "B" }));
+      await assertFails(deleteDoc(doc(as("owner"), "inviteWaitlist/k1")));
+    });
+  });
 });

@@ -69,6 +69,22 @@ service cloud.firestore {
     // Waitlist / Android-test signups from the TVC product sites (kafila-run, openpace, lifafa intro pages).
     // Create-only, no reads: the site's server route writes one email per signup; we count them with admin access.
     // Kept in this project only because a new Firebase project hit the GCP quota; it touches no app data.
+    // Lifafa Invites demand-test waitlist (TVC-12): create-only from the lifafa-site server route, no reads.
+    // contact is an email or a WhatsApp number (digits, optional +); weddingMonth is YYYY-MM.
+    match /inviteWaitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'contactKind', 'weddingMonth', 'guests', 'payNow', 'source', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.contactKind in ['email', 'whatsapp']
+        && request.resource.data.contact is string && request.resource.data.contact.size() >= 6 && request.resource.data.contact.size() <= 254
+        && (request.resource.data.contactKind == 'email'
+              ? request.resource.data.contact.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+              : request.resource.data.contact.matches('^[+]?[0-9]{10,15}$'))
+        && request.resource.data.weddingMonth is string && request.resource.data.weddingMonth.matches('^20[2-3][0-9]-(0[1-9]|1[0-2])$')
+        && request.resource.data.guests is int && request.resource.data.guests >= 1 && request.resource.data.guests <= 10000
+        && request.resource.data.payNow in ['yes', 'maybe', 'no']
+        && request.resource.data.source is string && request.resource.data.source.size() <= 80
+        && request.resource.data.createdAt == request.time;
+    }
     match /siteSignups/{id} {
       allow create: if request.resource.data.keys().hasOnly(['email', 'product', 'source', 'createdAt'])
         && request.resource.data.email is string
