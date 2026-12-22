@@ -113,6 +113,7 @@ run("firestore rules", () => {
     it("anyone adds a signup for a known product", async () => {
       await assertSucceeds(setDoc(doc(as(null), "siteSignups/s1"), su()));
       await assertSucceeds(setDoc(doc(as(null), "siteSignups/s2"), { ...su(), product: "openpace" }));
+      await assertSucceeds(setDoc(doc(as(null), "siteSignups/s3"), { ...su(), product: "hisaab" }));
     });
     it("bad email, unknown product, extra fields or a forged time fail", async () => {
       const db = as(null);
