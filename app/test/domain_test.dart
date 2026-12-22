@@ -87,6 +87,18 @@ void main() {
       expect(g[1]['pctFunded'], 100);
       expect((g[0] as Map).keys.toSet(), {'id', 'title', 'icon', 'pctFunded'});
     });
+    test('invite fields default to the legacy shape and carry no guest data', () {
+      final s = buildSnapshot(ev(), goals);
+      expect([s['design'], s['functions'], s['rsvpOpen'], s['shagunOn']], ['', isEmpty, true, true]);
+      final e = LifafaEvent(
+          id: 'e1', ownerUid: 'u1', shareCode: 'ABCDEFGH1', design: 'peacock', shagunOn: false,
+          functions: const [EventFunction(id: 'f1', name: 'Sangeet', date: '2027-02-12', time: '20:00')]);
+      final j = buildSnapshot(e, goals);
+      expect(j['design'], 'peacock');
+      expect(j['shagunOn'], false);
+      expect((j['functions'] as List).single['name'], 'Sangeet');
+      expect(j.keys.toSet(), snapshotFields.toSet());
+    });
     test('totals only when switched on', () {
       final g = (buildSnapshot(ev(totals: true), goals)['goals'] as List)[0] as Map;
       expect(g['confirmedPaise'], 999999);

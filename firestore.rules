@@ -20,7 +20,8 @@ service cloud.firestore {
         && request.resource.data.vpa == event(request.resource.data.eventId).vpa
         && request.resource.data.payeeName == event(request.resource.data.eventId).payeeName
         && request.resource.data.keys().hasOnly(['eventId', 'shareCode', 'title', 'coupleNames', 'type', 'date',
-             'vpa', 'payeeName', 'status', 'thankYou', 'goals', 'updatedAt']);
+             'vpa', 'payeeName', 'status', 'thankYou', 'goals', 'updatedAt',
+             'design', 'inviteMessage', 'families', 'functions', 'rsvpOpen', 'rsvpBy', 'shagunOn']);
       allow delete: if signedIn() && isHost(resource.data.eventId);
     }
 
@@ -34,7 +35,8 @@ service cloud.firestore {
       // Owner edits anything except ownership; co-hosts edit details but never the UPI ID or co-host list.
       allow update: if isOwner(eventId) && request.resource.data.ownerUid == resource.data.ownerUid
         || isHost(eventId) && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['title', 'coupleNames', 'date', 'thankYou', 'showTotals', 'status']);
+             .hasOnly(['title', 'coupleNames', 'date', 'thankYou', 'showTotals', 'status',
+                       'design', 'inviteMessage', 'families', 'functions', 'rsvpOpen', 'rsvpBy']);
       allow delete: if isOwner(eventId);
 
       match /goals/{goalId} {
@@ -47,12 +49,29 @@ service cloud.firestore {
       match /claims/{claimId} {
         allow read, delete: if isHost(eventId);
         allow create: if event(eventId).status == 'live'
+          && event(eventId).get('shagunOn', true) == true
           && request.resource.data.keys().hasOnly(['guestName', 'amountPaise', 'goalId', 'note', 'createdAt'])
           && request.resource.data.guestName is string
           && request.resource.data.guestName.size() >= 1 && request.resource.data.guestName.size() <= 40
           && request.resource.data.amountPaise is int
           && request.resource.data.amountPaise >= 100 && request.resource.data.amountPaise <= 50000000
           && (request.resource.data.goalId == null || request.resource.data.goalId is string)
+          && request.resource.data.note is string && request.resource.data.note.size() <= 280
+          && request.resource.data.createdAt == request.time;
+      }
+
+      // RSVPs from guests, same shape as claims: create-only, no sign-in, only while the event is live and
+      // rsvpOpen. Guests cannot read them back; the host app shows the latest per name + phone. Per-function
+      // counts (0..20) are clamped by the client and the host view: rules cannot loop over a map.
+      match /rsvps/{rsvpId} {
+        allow read, delete: if isHost(eventId);
+        allow create: if event(eventId).status == 'live'
+          && event(eventId).get('rsvpOpen', true) == true
+          && request.resource.data.keys().hasOnly(['guestName', 'phone', 'replies', 'note', 'createdAt'])
+          && request.resource.data.guestName is string
+          && request.resource.data.guestName.size() >= 1 && request.resource.data.guestName.size() <= 40
+          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 15))
+          && request.resource.data.replies is map && request.resource.data.replies.size() <= 8
           && request.resource.data.note is string && request.resource.data.note.size() <= 280
           && request.resource.data.createdAt == request.time;
       }

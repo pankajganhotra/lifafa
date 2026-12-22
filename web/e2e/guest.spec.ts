@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const DEMO = "/lifafa/DEM0WED01";
+const DEMO = "/lifafa/DEM0RET01"; // legacy snapshot (no invite fields): today's shagun-only page
+const INVITE = "/lifafa/DEM0WED01";
 
 test("shows the couple, goals as percentages and never rupee totals", async ({ page }) => {
   await page.goto(DEMO);
@@ -53,7 +54,7 @@ test("Skip leads to the thank-you page and nothing is sent anywhere", async ({ p
     await pay.click();
   }
   await page.getByRole("link", { name: "Skip" }).click();
-  await expect(page).toHaveURL(/\/DEM0WED01\/thanks$/);
+  await expect(page).toHaveURL(/\/DEM0RET01\/thanks$/);
   await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();
   expect(posts).toEqual([]);
 });
@@ -80,4 +81,44 @@ test("I've paid: asks for a name, then fakes success on the demo page (nothing i
   await btn.click();
   await expect(page).toHaveURL(/\/thanks$/);
   expect(writes).toEqual([]);
+});
+
+test("legacy snapshot: no invite, functions, RSVP or invite footer", async ({ page }) => {
+  await page.goto(DEMO);
+  await expect(page.getByRole("heading", { name: "Functions" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Will you come?" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Make your own wishlist with Shagun Lifafa/ })).toBeVisible();
+});
+
+test.describe("invite page (DEM0WED01)", () => {
+  test("shows invite, functions with Maps, RSVP, then shagun, and the footer", async ({ page }) => {
+    await page.goto(INVITE);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aisha & Kabir");
+    await expect(page.getByText("With the blessings of Meera and Sanjay Mehta")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Functions" })).toBeVisible();
+    await expect(page.getByText("Fri 12 Feb, 8 pm")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Sangeet venue in Maps" })).toHaveAttribute("href", /google\.com\/maps\/search/);
+    await expect(page.getByRole("heading", { name: "Will you come?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Give your shagun" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Made with Shagun Lifafa" })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("Lifafa Invites");
+  });
+
+  test("RSVP: steppers 0-20, name required, inline thanks keeps shagun in view, nothing sent on the demo", async ({ page }) => {
+    const writes: string[] = [];
+    page.on("request", (r) => { if (r.url().includes("firestore.googleapis.com")) writes.push(r.url()); });
+    await page.goto(INVITE);
+    await page.getByRole("button", { name: "More for Sangeet" }).click({ clickCount: 3 });
+    await expect(page.getByRole("button", { name: "Fewer for Haldi" })).toBeDisabled();
+    await page.getByRole("button", { name: "Send RSVP" }).click();
+    await expect(page.getByText("Add your name")).toBeVisible();
+    await page.getByLabel("Your name", { exact: true }).fill("Neha Sharma");
+    await page.getByRole("button", { name: "Send RSVP" }).click();
+    await expect(page.getByRole("heading", { name: "Thanks, Neha Sharma. See you there." })).toBeVisible();
+    await expect(page.getByText("Sangeet: 3 of you.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Give your shagun" })).toBeVisible();
+    await page.getByRole("button", { name: "Change my reply" }).click();
+    await expect(page.getByRole("heading", { name: "Will you come?" })).toBeVisible();
+    expect(writes).toEqual([]);
+  });
 });

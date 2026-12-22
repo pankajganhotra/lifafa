@@ -19,6 +19,27 @@ const goalIcons = <String, String>{
 
 const channels = <String, String>{'upi': 'UPI', 'cash': 'Cash', 'gift': 'Gift'};
 
+/// One function of the wedding (Haldi, Sangeet...). `date` is YYYY-MM-DD, `time` HH:mm.
+class EventFunction {
+  const EventFunction({required this.id, required this.name, this.date = '', this.time = '', this.venue = '', this.mapsUrl = ''});
+
+  final String id, name, date, time, venue, mapsUrl;
+
+  factory EventFunction.fromMap(Map<String, dynamic> m) => EventFunction(
+        id: m['id'] as String? ?? '',
+        name: m['name'] as String? ?? '',
+        date: m['date'] as String? ?? '',
+        time: m['time'] as String? ?? '',
+        venue: m['venue'] as String? ?? '',
+        mapsUrl: m['mapsUrl'] as String? ?? '',
+      );
+
+  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'date': date, 'time': time, 'venue': venue, 'mapsUrl': mapsUrl};
+}
+
+/// Invite templates the guest page can render.
+const inviteDesigns = ['marigold', 'ivory', 'peacock', 'minimal'];
+
 class LifafaEvent {
   LifafaEvent({
     required this.id,
@@ -35,11 +56,19 @@ class LifafaEvent {
     this.showTotals = false,
     this.thankYou = '',
     this.upiTested = false,
+    this.design = '',
+    this.inviteMessage = '',
+    this.families = '',
+    this.functions = const [],
+    this.rsvpOpen = true,
+    this.rsvpBy = '',
+    this.shagunOn = true,
   });
 
-  final String id, ownerUid, shareCode, status, type, title, coupleNames, date, vpa, payeeName, thankYou;
+  final String id, ownerUid, shareCode, status, type, title, coupleNames, date, vpa, payeeName, thankYou, design, inviteMessage, families, rsvpBy;
   final List<String> coHostUids;
-  final bool showTotals, upiTested;
+  final List<EventFunction> functions;
+  final bool showTotals, upiTested, rsvpOpen, shagunOn;
 
   bool get isLive => status == 'live';
 
@@ -60,6 +89,15 @@ class LifafaEvent {
       showTotals: m['showTotals'] as bool? ?? false,
       thankYou: m['thankYou'] as String? ?? '',
       upiTested: m['upiTested'] as bool? ?? false,
+      design: m['design'] as String? ?? '',
+      inviteMessage: m['inviteMessage'] as String? ?? '',
+      families: m['families'] as String? ?? '',
+      functions: [
+        for (final f in m['functions'] as List? ?? const []) EventFunction.fromMap(Map<String, dynamic>.from(f as Map)),
+      ],
+      rsvpOpen: m['rsvpOpen'] as bool? ?? true,
+      rsvpBy: m['rsvpBy'] as String? ?? '',
+      shagunOn: m['shagunOn'] as bool? ?? true,
     );
   }
 
@@ -77,6 +115,13 @@ class LifafaEvent {
         'showTotals': showTotals,
         'thankYou': thankYou,
         'upiTested': upiTested,
+        'design': design,
+        'inviteMessage': inviteMessage,
+        'families': families,
+        'functions': [for (final f in functions) f.toMap()],
+        'rsvpOpen': rsvpOpen,
+        'rsvpBy': rsvpBy,
+        'shagunOn': shagunOn,
       };
 }
 

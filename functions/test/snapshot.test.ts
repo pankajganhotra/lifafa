@@ -25,4 +25,14 @@ describe("buildSnapshot", () => {
     const s = buildSnapshot({ ...event, showTotals: true }, goals);
     expect(s.goals[1]).toMatchObject({ confirmedPaise: 2400000, targetPaise: 30000000 });
   });
+  it("defaults keep an old event a shagun-only page", () => {
+    const s = buildSnapshot(event, goals);
+    expect(s).toMatchObject({ design: "", functions: [], rsvpOpen: true, shagunOn: true, inviteMessage: "", families: "", rsvpBy: "" });
+  });
+  it("carries invite fields, and nothing guest-written", () => {
+    const fn = { id: "f1", name: "Sangeet", date: "2027-02-12", time: "20:00", venue: "Rose Garden", mapsUrl: "https://maps.app.goo.gl/x" };
+    const s = buildSnapshot({ ...event, design: "peacock", inviteMessage: "Hi", functions: [fn], shagunOn: false, rsvpBy: "2027-01-31" }, goals);
+    expect(s).toMatchObject({ design: "peacock", functions: [fn], shagunOn: false, rsvpBy: "2027-01-31" });
+    expect(JSON.stringify(s)).not.toMatch(/rsvp.*(phone|reply)|phone/i);
+  });
 });

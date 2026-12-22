@@ -1,0 +1,28 @@
+# Functions unit tests + Firestore rules tests (against the emulator) on every PR and push to main.
+name: Functions
+
+on:
+  pull_request:
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/functions.yml']
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/functions.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: functions/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+        working-directory: functions
+      - run: npm run typecheck
+        working-directory: functions
+      - run: npx -y firebase-tools@latest emulators:exec --only firestore --project demo-lifafa "npm --prefix functions test"
