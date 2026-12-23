@@ -242,6 +242,14 @@ Future<void> openFirst(WidgetTester t, String text) async {
   await idle(t);
 }
 
+/// Scrolls the page's list until [f] is built and fully on screen, then taps it.
+Future<void> scrollToAndTap(WidgetTester t, Finder f) async {
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await idle(t, const Duration(milliseconds: 300));
+  await t.tap(f);
+}
+
 Future<void> goTab(WidgetTester t, String label) async {
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
   await idle(t, const Duration(milliseconds: 400));

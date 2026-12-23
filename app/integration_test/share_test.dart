@@ -34,8 +34,7 @@ void main() {
     );
     final code = await shareCodeOf(id);
     await signInAndOpen(t, 'Aisha & Kabir');
-    await t.ensureVisible(find.byKey(const Key('go-live')));
-    await t.tap(find.byKey(const Key('go-live')));
+    await scrollToAndTap(t, find.byKey(const Key('go-live')));
     await waitFor(t, find.text('Close the wishlist'));
     await idle(t);
 
@@ -51,6 +50,7 @@ void main() {
   testWidgets('a wishlist missing its UPI ID or goals cannot go live', (t) async {
     final id = await seedWishlist();
     await signInAndOpen(t, 'Aisha & Kabir');
+    await t.scrollUntilVisible(find.byKey(const Key('go-live')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Add at least one goal'), findsOneWidget);
     expect(t.widget<FilledButton>(find.byKey(const Key('go-live'))).onPressed, isNull);
     expect((await adminDoc('events/$id'))!['status'], 'draft');
@@ -66,8 +66,7 @@ void main() {
     );
     final code = await shareCodeOf(id);
     await signInAndOpen(t, 'Aisha & Kabir');
-    await t.ensureVisible(find.text('Close the wishlist'));
-    await t.tap(find.text('Close the wishlist'));
+    await scrollToAndTap(t, find.text('Close the wishlist'));
     await idle(t, const Duration(seconds: 1));
 
     expect((await adminDoc('events/$id'))!['status'], 'ended');
