@@ -19,6 +19,7 @@ service cloud.firestore {
         && event(request.resource.data.eventId).shareCode == code
         && request.resource.data.vpa == event(request.resource.data.eventId).vpa
         && request.resource.data.payeeName == event(request.resource.data.eventId).payeeName
+        && request.resource.data.get('shagunOn', true) == event(request.resource.data.eventId).get('shagunOn', true)
         && request.resource.data.keys().hasOnly(['eventId', 'shareCode', 'title', 'coupleNames', 'type', 'date',
              'vpa', 'payeeName', 'status', 'thankYou', 'goals', 'updatedAt',
              'design', 'inviteMessage', 'families', 'functions', 'rsvpOpen', 'rsvpBy', 'shagunOn']);

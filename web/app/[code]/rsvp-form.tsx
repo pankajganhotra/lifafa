@@ -60,19 +60,19 @@ export function RsvpForm({ eventId, project, functions, deadline }: { eventId?: 
       <h2 id="rsvp" className="font-display text-3xl">Will you come?</h2>
       {deadline && <p className="mt-1 text-ink-soft">Please reply by {deadline}</p>}
 
-      <label className="mt-6 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
+      <label className="mt-6 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-base text-ink-soft">
         Your name
         <input value={name} onChange={(e) => { setName(e.target.value); setNeedName(false); }} autoComplete="name" maxLength={40}
           aria-invalid={needName} aria-describedby={needName ? "rsvp-name-err" : undefined} className={input} />
       </label>
-      {needName && <p id="rsvp-name-err" role="alert" className="mt-2 text-sm text-ink">Add your name so they know who is coming.</p>}
-      <label className="mt-4 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
+      {needName && <p id="rsvp-name-err" role="alert" className="mt-2 text-base text-ink">Add your name so they know who is coming.</p>}
+      <label className="mt-4 grid max-w-sm grid-cols-[minmax(0,1fr)] gap-1 text-base text-ink-soft">
         Phone (optional)
         <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={15} className={input} />
       </label>
 
       <fieldset className="mt-6">
-        <legend className="text-sm text-ink-soft">How many of you will come to each function? Use 0 if none.</legend>
+        <legend className="text-base text-ink-soft">How many of you will come to each function? Use 0 if none.</legend>
         <ul className="mt-2 grid gap-1">
           {functions.map((f) => (
             <li key={f.id} className="flex items-center justify-between gap-3 border-b border-rule py-2 last:border-0">
@@ -89,7 +89,7 @@ export function RsvpForm({ eventId, project, functions, deadline }: { eventId?: 
         </ul>
       </fieldset>
 
-      <label className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-1 text-sm text-ink-soft">
+      <label className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-1 text-base text-ink-soft">
         A note for the couple (optional)
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} className={`${input} py-3`} />
       </label>
@@ -98,8 +98,8 @@ export function RsvpForm({ eventId, project, functions, deadline }: { eventId?: 
         className="press mt-6 flex min-h-14 w-full items-center justify-center rounded-full bg-ink px-5 text-lg text-paper disabled:opacity-60">
         {sending ? "Sending…" : "Send RSVP"}
       </button>
-      {error && <p role="alert" className="mt-2 text-sm text-ink">{error}. Please try again.</p>}
-      <p className="mt-4 text-sm leading-6 text-ink-soft">Only the couple see your reply.</p>
+      {error && <p role="alert" className="mt-2 text-base text-ink">{error}. Please try again.</p>}
+      <p className="mt-4 text-base leading-6 text-ink-soft">Only the couple see your reply.</p>
     </form>
   );
 }

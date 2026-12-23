@@ -157,6 +157,11 @@ run("firestore rules", () => {
       await assertFails(updateDoc(doc(as("cohost"), "events/e1"), { shagunOn: false }));
       await assertSucceeds(updateDoc(doc(as("owner"), "events/e1"), { shagunOn: false }));
     });
+    it("a co-host cannot publish shagunOn true after the owner turned it off", async () => {
+      await assertSucceeds(updateDoc(doc(as("owner"), "events/e1"), { shagunOn: false }));
+      await assertFails(setDoc(doc(as("cohost"), "publicSnapshots/K7Q2M9XPA"), { ...full, shagunOn: true }));
+      await assertSucceeds(setDoc(doc(as("cohost"), "publicSnapshots/K7Q2M9XPA"), { ...full, shagunOn: false }));
+    });
     it("claims need shagunOn (missing counts as on)", async () => {
       const claim = { guestName: "S", amountPaise: 100, goalId: null, note: "", createdAt: serverTimestamp() };
       await assertSucceeds(setDoc(doc(as(null), "events/e1/claims/c1"), claim));
