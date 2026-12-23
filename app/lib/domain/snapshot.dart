@@ -3,9 +3,10 @@ import 'models.dart';
 /// Fields firestore.rules allows in publicSnapshots/<code>. updatedAt is added by the repo.
 const snapshotFields = [
   'eventId', 'shareCode', 'title', 'coupleNames', 'type', 'date', 'vpa', 'payeeName', 'status', 'thankYou', 'goals',
+  'design', 'inviteMessage', 'families', 'functions', 'rsvpOpen', 'rsvpBy', 'shagunOn',
 ];
 
-/// The only document guests can read (port of functions/src/snapshot.ts). Never guest names, messages or
+/// The only document guests can read (port of functions/src/snapshot.ts). Never RSVPs, phones, guest names, messages or
 /// per-guest amounts; goal totals only when the couple switched them on.
 Map<String, dynamic> buildSnapshot(LifafaEvent e, List<Goal> goals) {
   final sorted = [...goals]..sort((a, b) => a.order.compareTo(b.order));
@@ -20,6 +21,13 @@ Map<String, dynamic> buildSnapshot(LifafaEvent e, List<Goal> goals) {
     'payeeName': e.payeeName,
     'status': e.status,
     'thankYou': e.thankYou,
+    'design': e.design,
+    'inviteMessage': e.inviteMessage,
+    'families': e.families,
+    'functions': [for (final f in e.functions) f.toMap()],
+    'rsvpOpen': e.rsvpOpen,
+    'rsvpBy': e.rsvpBy,
+    'shagunOn': e.shagunOn,
     'goals': [
       for (final g in sorted)
         {
