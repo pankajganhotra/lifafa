@@ -15,6 +15,7 @@ class LifafaRepo {
   CollectionReference<Map<String, dynamic>> _register(String eventId) =>
       _events.doc(eventId).collection('contributions');
   CollectionReference<Map<String, dynamic>> _claims(String eventId) => _events.doc(eventId).collection('claims');
+  CollectionReference<Map<String, dynamic>> _rsvps(String eventId) => _events.doc(eventId).collection('rsvps');
   DocumentReference<Map<String, dynamic>> _snapshot(String code) => db.collection('publicSnapshots').doc(code);
 
   Stream<List<LifafaEvent>> myEvents(String uid) {
@@ -36,6 +37,8 @@ class LifafaRepo {
   Stream<List<Claim>> claims(String eventId) => _claims(eventId)
       .snapshots()
       .map((q) => q.docs.map(Claim.fromDoc).toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt)));
+
+  Stream<List<Rsvp>> rsvps(String eventId) => _rsvps(eventId).snapshots().map((q) => q.docs.map(Rsvp.fromDoc).toList());
 
   /// Confirm: one batch creates the register entry (channel upi) and deletes the claim, then totals and the
   /// public snapshot are brought up to date.
@@ -150,6 +153,9 @@ class LifafaRepo {
       batch.delete(d.reference);
     }
     for (final d in (await _claims(eventId).get()).docs) {
+      batch.delete(d.reference);
+    }
+    for (final d in (await _rsvps(eventId).get()).docs) {
       batch.delete(d.reference);
     }
     batch.delete(_snapshot(e.shareCode));

@@ -16,3 +16,4 @@ final goalsProvider = StreamProvider.family<List<Goal>, String>((ref, id) => ref
 final registerProvider =
     StreamProvider.family<List<Contribution>, String>((ref, id) => ref.watch(repoProvider).register(id));
 final claimsProvider = StreamProvider.family<List<Claim>, String>((ref, id) => ref.watch(repoProvider).claims(id));
+final rsvpsProvider = StreamProvider.family<List<Rsvp>, String>((ref, id) => ref.watch(repoProvider).rsvps(id));

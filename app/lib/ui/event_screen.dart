@@ -7,6 +7,8 @@ import '../domain/snapshot.dart';
 import '../domain/upi.dart';
 import '../providers.dart';
 import 'editors.dart';
+import 'guests_screen.dart';
+import 'invite_editor.dart';
 import 'register_screen.dart';
 import 'share_screen.dart';
 import 'components/envelope.dart';
@@ -17,9 +19,12 @@ import 'theme.dart';
 /// money to a stranger.
 List<String> missingForLive(LifafaEvent e, List<Goal> goals) => [
       if (e.coupleNames.trim().isEmpty) 'Add your names',
-      if (goals.isEmpty) 'Add at least one goal',
-      if (!isValidVpa(e.vpa) || e.payeeName.trim().isEmpty) 'Add your UPI ID',
-      if (isValidVpa(e.vpa) && !e.upiTested) 'Send yourself ₹1 to test the UPI ID',
+      if (e.shagunOn) ...[
+        if (goals.isEmpty) 'Add at least one goal',
+        if (!isValidVpa(e.vpa) || e.payeeName.trim().isEmpty) 'Add your UPI ID',
+        if (isValidVpa(e.vpa) && !e.upiTested) 'Send yourself ₹1 to test the UPI ID',
+      ] else if (e.functions.isEmpty)
+        'Add at least one function to your invitation',
     ];
 
 class EventScreen extends ConsumerStatefulWidget {
@@ -45,7 +50,8 @@ class _EventScreenState extends ConsumerState<EventScreen> {
     final title = e.coupleNames.isEmpty ? (eventTypes[e.type] ?? 'Wishlist') : e.coupleNames;
     final body = switch (tab) {
       0 => WishlistTab(event: e, goals: g),
-      1 => RegisterScreen(event: e, goals: g),
+      1 => GuestsScreen(event: e),
+      2 => RegisterScreen(event: e, goals: g),
       _ => ShareScreen(event: e),
     };
     return Scaffold(
@@ -69,6 +75,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
           const NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Wishlist'),
+          const NavigationDestination(icon: Icon(Icons.people_outline), label: 'Guests'),
           NavigationDestination(
             icon: Badge(
               key: const Key('claims-badge'),
@@ -89,7 +96,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Delete this wishlist?'),
-          content: const Text('Your goals, the shagun register and the guest page are removed. This cannot be undone.'),
+          content: const Text('Your goals, guest replies, the shagun register and the guest page are removed. This cannot be undone.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
             TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.primary))),
@@ -131,6 +138,25 @@ class WishlistTab extends ConsumerWidget {
             state: state,
           ),
         ),
+        const SectionLabel('Your invitation'),
+        TvcCard(
+          key: const Key('edit-invite'),
+          onTap: () => _open(context, InviteEditor(event: e)),
+          child: Row(children: [
+            if (inviteThemes.containsKey(e.design)) ...[
+              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/themes/${e.design}.webp', width: 54, height: 78, fit: BoxFit.cover)),
+              SizedBox(width: k.md),
+            ],
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(inviteThemes[e.design] ?? 'Pick a theme', style: Theme.of(context).textTheme.titleMedium),
+                Text(e.functions.isEmpty ? 'Add your functions, so guests know where to come' : e.functions.map((f) => f.name).join(', '), style: muted),
+              ]),
+            ),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+        if (e.shagunOn) ...[
         const SectionLabel('WHAT YOU ARE SAVING FOR'),
         for (final g in goals) ...[GoalCard(goal: g, onTap: () => _open(context, GoalsEditor(eventId: e.id, goals: goals))), SizedBox(height: k.sm)],
         TvcCard(
@@ -162,9 +188,10 @@ class WishlistTab extends ConsumerWidget {
             Icon(e.upiTested ? Icons.verified_outlined : Icons.chevron_right, color: e.upiTested ? k.positive : null),
           ]),
         ),
+        ],
         SizedBox(height: k.xl),
         if (e.status == 'live') ...[
-          Text('Your wishlist is live. Guests can open the link and pay you.', style: TextStyle(color: k.positive)),
+          Text(e.shagunOn ? 'Your wishlist is live. Guests can open the link and pay you.' : 'Your invitation is live. Guests can open the link and reply.', style: TextStyle(color: k.positive)),
           SizedBox(height: k.md),
           OutlinedButton(onPressed: () => repo.setStatus(e.id, 'ended'), child: const Text('Close the wishlist')),
         ] else ...[

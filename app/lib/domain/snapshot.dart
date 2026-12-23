@@ -58,6 +58,10 @@ String shareText(LifafaEvent e, String url) {
   final occasion = eventTypes[e.type] ?? 'celebration';
   final when = e.date.isEmpty ? '' : ' on ${longDate(e.date)}';
   final who = e.coupleNames.isEmpty ? e.title : e.coupleNames;
+  // With an invitation the link is an invite first; goals and shagun are on the same page.
+  if (e.functions.isNotEmpty || !e.shagunOn) {
+    return 'You are invited to $who\'s ${occasion.toLowerCase()}$when. Open the invitation and tell us if you can come: $url';
+  }
   return 'You are part of $who\'s ${occasion.toLowerCase()}$when. '
       'Instead of a gift, you can add your shagun to what we are saving for: $url';
 }
