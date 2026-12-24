@@ -47,6 +47,12 @@ void main() {
       expect(missingForLive(ev(vpa: 'bad'), g), ['Add your UPI ID']);
       expect(missingForLive(ev(), []), ['Add at least one goal']);
     });
+    test('an invitation without shagun needs a function, not goals or UPI', () {
+      LifafaEvent invite(List<EventFunction> f) =>
+          LifafaEvent(id: 'e', ownerUid: 'u', shareCode: 'X', coupleNames: 'A & K', shagunOn: false, functions: f);
+      expect(missingForLive(invite([]), []), ['Add at least one function to your invitation']);
+      expect(missingForLive(invite([const EventFunction(id: 'f1', name: 'Haldi')]), []), isEmpty);
+    });
   });
 
   testWidgets('Go live stays disabled until the UPI ID is tested', (t) async {
@@ -64,6 +70,48 @@ void main() {
     expect(find.textContaining('Your wishlist is live'), findsOneWidget);
     final code = LifafaEvent.fromDoc(await db.collection('events').doc(id).get()).shareCode;
     expect((await db.collection('publicSnapshots').doc(code).get()).exists, isTrue);
+  });
+
+  testWidgets('a couple can build an invitation and see it published', (t) async {
+    await repo.updateEvent(id, {'coupleNames': 'Aisha & Kabir', 'status': 'live'});
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.byKey(const Key('edit-invite')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('theme-jheel')));
+    await t.enterText(find.byKey(const Key('families')), 'With love from both families');
+    await t.scrollUntilVisible(find.byKey(const Key('add-function')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('add-function')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('save-invite')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('save-invite')));
+    await t.pumpAndSettle();
+    expect(find.text('Function 1 needs a name'), findsOneWidget);
+
+    await t.scrollUntilVisible(find.widgetWithText(TextField, 'Function'), -200, scrollable: find.byType(Scrollable).first);
+    await t.enterText(find.widgetWithText(TextField, 'Function'), 'Sangeet');
+    await t.scrollUntilVisible(find.byKey(const Key('save-invite')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('save-invite')));
+    await t.pumpAndSettle();
+    final e = LifafaEvent.fromDoc(await db.collection('events').doc(id).get());
+    final snap = (await db.collection('publicSnapshots').doc(e.shareCode).get()).data()!;
+    expect(snap['design'], 'jheel');
+    expect(snap['families'], 'With love from both families');
+    expect((snap['functions'] as List).single['name'], 'Sangeet');
+  });
+
+  testWidgets('guest replies: the latest one counts, and deleting the event removes them', (t) async {
+    await repo.updateEvent(id, {'functions': [const EventFunction(id: 'f1', name: 'Haldi').toMap()]});
+    final rsvps = db.collection('events').doc(id).collection('rsvps');
+    await rsvps.add({'guestName': 'Ravi', 'replies': {'f1': 2}, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1))});
+    await rsvps.add({'guestName': 'ravi ', 'replies': {'f1': 5}, 'note': 'Bringing the kids', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 2))});
+    await rsvps.add({'guestName': 'Zoya', 'replies': {'f1': 999}, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 3))});
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.text('Guests'));
+    await t.pumpAndSettle();
+    expect(find.text('2 replies'), findsOneWidget);
+    expect(find.text('25'), findsOneWidget); // 5 (latest from Ravi) + 20 (clamped)
+    await repo.deleteEvent(id);
+    expect((await rsvps.get()).docs, isEmpty);
   });
 
   testWidgets('UPI test checkbox cannot be ticked before paying the ₹1', (t) async {

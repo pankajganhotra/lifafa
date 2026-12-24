@@ -37,8 +37,19 @@ class EventFunction {
   Map<String, dynamic> toMap() => {'id': id, 'name': name, 'date': date, 'time': time, 'venue': venue, 'mapsUrl': mapsUrl};
 }
 
-/// Invite templates the guest page can render.
-const inviteDesigns = ['marigold', 'ivory', 'peacock', 'minimal'];
+/// Invite themes couples can pick. Same ids as apps/lifafa/lib/themes.ts in tvc-web; pictures in assets/themes.
+const inviteThemes = <String, String>{
+  'mahal': 'Suraj Mahal',
+  'jheel': 'Jheel Mahal',
+  'mandir': 'Swarna Mandir',
+  'gopuram': 'Gopuram',
+  'bagh': 'Gulab Bagh',
+  'raat': 'Shahi Raat',
+};
+
+/// The live sample page of a theme: DEM0THM01, DEM0THM02... in the order above.
+String themeSampleUrl(String id) =>
+    'https://lifafa.thevibecoder.co.in/DEM0THM${'${inviteThemes.keys.toList().indexOf(id) + 1}'.padLeft(2, '0')}';
 
 class LifafaEvent {
   LifafaEvent({
@@ -216,4 +227,44 @@ class Claim {
 
   Contribution toContribution() => Contribution(
       id: '', guestName: guestName, channel: 'upi', amountPaise: amountPaise, goalId: goalId, note: note, receivedAt: createdAt);
+}
+
+/// A guest's reply: how many people are coming to each function (function id -> count, 0 = not coming).
+class Rsvp {
+  Rsvp({required this.guestName, this.phone = '', this.replies = const {}, this.note = '', required this.createdAt});
+
+  final String guestName, phone, note;
+  final Map<String, int> replies;
+  final DateTime createdAt;
+
+  factory Rsvp.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
+    final m = d.data() ?? {};
+    final at = m['createdAt'];
+    return Rsvp(
+      guestName: m['guestName'] as String? ?? '',
+      phone: m['phone'] as String? ?? '',
+      // Guests write these without signing in and the rules cannot check each count, so clamp here.
+      replies: {
+        for (final r in (m['replies'] as Map? ?? const {}).entries)
+          if (r.value is num) '${r.key}': (r.value as num).clamp(0, 20).toInt(),
+      },
+      note: m['note'] as String? ?? '',
+      createdAt: at is Timestamp ? at.toDate() : DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
+}
+
+/// A guest who replies again replaces their earlier reply (same name and phone). Newest first.
+List<Rsvp> latestReplies(Iterable<Rsvp> all) {
+  final sorted = [...all]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  final seen = <String>{};
+  return [for (final r in sorted) if (seen.add('${r.guestName.trim().toLowerCase()}|${r.phone}')) r];
+}
+
+Map<String, int> headCounts(Iterable<Rsvp> replies) {
+  final out = <String, int>{};
+  for (final r in replies) {
+    r.replies.forEach((f, n) => out[f] = (out[f] ?? 0) + n);
+  }
+  return out;
 }

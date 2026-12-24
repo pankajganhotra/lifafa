@@ -78,7 +78,7 @@ class _ShareScreenState extends State<ShareScreen> {
         label: const Text('Copy link'),
       ),
       SizedBox(height: k.lg),
-      Text('Print the QR card for the gift table. Guests scan it and pay you by UPI.', textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
+      Text(e.shagunOn ? 'Print the QR card for the gift table. Guests scan it and pay you by UPI.' : 'Guests can also scan the QR card to open your invitation.', textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
     ]);
   }
 }
