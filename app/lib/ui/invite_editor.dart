@@ -48,7 +48,9 @@ class InviteEditor extends ConsumerStatefulWidget {
 }
 
 class _InviteEditorState extends ConsumerState<InviteEditor> {
-  late String design = inviteThemes.containsKey(widget.event.design) ? widget.event.design : inviteThemes.keys.first;
+  late String design = inviteThemes.containsKey(widget.event.design) || occasionDesigns.containsKey(widget.event.design)
+      ? widget.event.design
+      : suggestedDesign[widget.event.type] ?? inviteThemes.keys.first;
   late final families = TextEditingController(text: widget.event.families);
   late final message = TextEditingController(text: widget.event.inviteMessage);
   late final rows = [for (final f in widget.event.functions) _Row(f)];
@@ -158,6 +160,44 @@ class _InviteEditorState extends ConsumerState<InviteEditor> {
                 ),
             ]),
           ),
+          if (offeredDesigns(widget.event.type, design).isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Made for this occasion', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 12, runSpacing: 12, children: [
+              for (final id in offeredDesigns(widget.event.type, design))
+                Semantics(
+                  button: true,
+                  selected: design == id,
+                  label: '${occasionDesigns[id]!.name} design',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    key: Key('theme-$id'),
+                    onTap: () => setState(() => design = id),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: design == id ? accent : rule, width: design == id ? 4 : 1),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(color: Color(occasionDesigns[id]!.bg), borderRadius: BorderRadius.circular(10), border: Border.all(color: rule)),
+                          alignment: Alignment.center,
+                          child: Container(width: 16, height: 16, decoration: BoxDecoration(color: Color(occasionDesigns[id]!.accent), shape: BoxShape.circle)),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(occasionDesigns[id]!.name, style: TextStyle(fontSize: 16, fontWeight: design == id ? FontWeight.w700 : FontWeight.w500)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ],
+          if (inviteThemes.containsKey(design))
           TextButton.icon(
             onPressed: () => launchUrl(Uri.parse(themeSampleUrl(design)), mode: LaunchMode.externalApplication),
             icon: const Icon(Icons.play_circle_outline),

@@ -47,6 +47,34 @@ const inviteThemes = <String, String>{
   'raat': 'Shahi Raat',
 };
 
+/// Occasion designs (tvc-web apps/lifafa/DESIGN.md, "Occasion designs"): name, bg, accent. English names only.
+const occasionDesigns = <String, ({String name, int bg, int accent})>{
+  'vivah': (name: 'Wedding', bg: 0xFF5B1020, accent: 0xFFF0C35E),
+  'haldi': (name: 'Haldi', bg: 0xFFF7C325, accent: 0xFF7A2E00),
+  'mehndi': (name: 'Mehndi', bg: 0xFF23402E, accent: 0xFFE9A964),
+  'sangeet': (name: 'Music night', bg: 0xFF1D1748, accent: 0xFFFFB547),
+  'chandni': (name: 'Reception', bg: 0xFF102536, accent: 0xFFE4D2A8),
+  'janamdin': (name: 'Birthday', bg: 0xFFFFF6EC, accent: 0xFFB3203A),
+  'griha': (name: 'Housewarming', bg: 0xFF8A3421, accent: 0xFFFFD48A),
+  'godh': (name: 'Baby shower', bg: 0xFFE6EEE4, accent: 0xFF9C2F48),
+};
+
+/// Suggested occasion design per event type.
+const suggestedDesign = <String, String>{
+  'wedding': 'vivah',
+  'reception': 'chandni',
+  'birthday': 'janamdin',
+  'housewarming': 'griha',
+  'baby_shower': 'godh',
+};
+
+/// Occasion designs offered to a host of this event type; haldi, mehndi and sangeet only for weddings.
+List<String> offeredDesigns(String type, String current) => [
+      if (suggestedDesign[type] != null) suggestedDesign[type]!,
+      if (type == 'wedding') ...['haldi', 'mehndi', 'sangeet'],
+      if (occasionDesigns.containsKey(current) && !(suggestedDesign[type] == current || (type == 'wedding' && const ['haldi', 'mehndi', 'sangeet'].contains(current)))) current,
+    ];
+
 /// The live sample page of a theme: DEM0THM01, DEM0THM02... in the order above.
 String themeSampleUrl(String id) =>
     'https://lifafa.thevibecoder.co.in/DEM0THM${'${inviteThemes.keys.toList().indexOf(id) + 1}'.padLeft(2, '0')}';

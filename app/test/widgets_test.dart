@@ -72,6 +72,21 @@ void main() {
     expect((await db.collection('publicSnapshots').doc(code).get()).exists, isTrue);
   });
 
+  testWidgets('a wedding host can pick an occasion design', (t) async {
+    await repo.updateEvent(id, {'coupleNames': 'Aisha & Kabir', 'status': 'live'});
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.byKey(const Key('edit-invite')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('theme-vivah')), findsOneWidget);
+    expect(find.byKey(const Key('theme-godh')), findsNothing);
+    await t.tap(find.byKey(const Key('theme-haldi')));
+    await t.scrollUntilVisible(find.byKey(const Key('save-invite')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('save-invite')));
+    await t.pumpAndSettle();
+    final e = LifafaEvent.fromDoc(await db.collection('events').doc(id).get());
+    expect((await db.collection('publicSnapshots').doc(e.shareCode).get()).data()!['design'], 'haldi');
+  });
+
   testWidgets('a couple can build an invitation and see it published', (t) async {
     await repo.updateEvent(id, {'coupleNames': 'Aisha & Kabir', 'status': 'live'});
     await pump(t, EventScreen(eventId: id));
