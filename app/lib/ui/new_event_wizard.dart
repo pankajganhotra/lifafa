@@ -123,11 +123,9 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
         [_names, _functions, _design, _shagun][step](),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
         const SizedBox(height: 20),
-        Row(children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
           if (step > 0) OutlinedButton(onPressed: saving ? null : () => setState(() => step--), child: const Text('Back')),
-          const Spacer(),
           if (step > 0 && !last) TextButton(key: const Key('wizard-skip'), onPressed: _next, child: const Text('Skip')),
-          const SizedBox(width: 8),
           FilledButton(
             key: const Key('wizard-next'),
             onPressed: saving ? null : (last ? _finish : _next),
