@@ -41,7 +41,7 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
   final vpa = TextEditingController(), payee = TextEditingController();
   final fns = <_Fn>[];
   bool shagunOn = true, saving = false;
-  String? error;
+  String? error, draftId;
 
   static const titles = ['Names', 'Functions', 'Design', 'Shagun'];
 
@@ -57,7 +57,7 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
     super.dispose();
   }
 
-  List<String> get designs => [...inviteThemes.keys, ...offeredDesigns(type, design)];
+  List<String> get designs => [...templateDesigns.keys, ...inviteThemes.keys, ...offeredDesigns(type, design)];
 
   Future<void> _pickDate(_Fn f) async {
     final now = DateTime.now();
@@ -91,7 +91,8 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
     final repo = ref.read(repoProvider);
     try {
       final functions = [for (final f in fns) EventFunction(id: f.id, name: f.name.text.trim(), date: f.date, venue: f.venue.text.trim())];
-      final id = await repo.createEvent(uid: widget.uid, type: type);
+      // Reuse the draft on retry so a failed update never leaves a second event.
+      final id = draftId ??= await repo.createEvent(uid: widget.uid, type: type);
       await repo.updateEvent(id, {
         'coupleNames': names.text.trim(),
         'title': names.text.trim(),
@@ -197,6 +198,7 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
   Widget _design() {
     final k = Theme.of(context).colorScheme;
     final occ = occasionDesigns[design];
+    final tpl = templateDesigns[design];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // Live preview: the chosen design with the names and date as guests will see them.
       Center(
@@ -205,10 +207,21 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
           width: 200,
           height: 300,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: Color(occ?.bg ?? 0xFFF3EBDD), border: Border.all(color: rule)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: Color(tpl?.bg ?? occ?.bg ?? 0xFFF3EBDD), border: Border.all(color: rule)),
           child: inviteThemes.containsKey(design)
               ? Image.asset('assets/themes/$design.webp', fit: BoxFit.cover)
-              : Center(child: Container(width: 48, height: 48, decoration: BoxDecoration(color: Color(occ?.accent ?? 0xFFB5382F), shape: BoxShape.circle))),
+              : tpl != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Container(height: 2, width: 60, color: Color(tpl.accent)),
+                        const SizedBox(height: 16),
+                        Text(names.text.trim().isEmpty ? 'Your names' : names.text.trim(), textAlign: TextAlign.center, style: TextStyle(color: Color(tpl.accent), fontSize: 24, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 8),
+                        Text('are getting married', textAlign: TextAlign.center, style: TextStyle(color: Color(tpl.ink), fontSize: 16)),
+                      ]),
+                    )
+                  : Center(child: Container(width: 48, height: 48, decoration: BoxDecoration(color: Color(occ?.accent ?? 0xFFB5382F), shape: BoxShape.circle))),
         ),
       ),
       const SizedBox(height: 8),
@@ -220,7 +233,7 @@ class _NewEventWizardState extends ConsumerState<NewEventWizard> {
         for (final id in designs)
           ChoiceChip(
             key: Key('wizard-design-$id'),
-            label: Text(inviteThemes[id] ?? occasionDesigns[id]?.name ?? id),
+            label: Text(templateDesigns[id]?.name ?? inviteThemes[id] ?? occasionDesigns[id]?.name ?? id),
             selected: design == id,
             onSelected: (_) => setState(() => design = id),
           ),

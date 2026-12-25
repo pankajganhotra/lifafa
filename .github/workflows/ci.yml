@@ -18,3 +18,30 @@ jobs:
     with:
       working-directory: app
     secrets: inherit
+
+  # Renders the 390dp wizard + Guests goldens and uploads them, so screenshots need no local Flutter.
+  goldens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    env:
+      TVC_TOKEN: ${{ secrets.TVC_CORE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Git access to private tvc-core
+        if: env.TVC_TOKEN != ''
+        run: git config --global url."https://x-access-token:${TVC_TOKEN}@github.com/pankajganhotra/tvc-core".insteadOf "https://github.com/pankajganhotra/tvc-core"
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/screens_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-390dp
+          path: |
+            app/test/goldens/wizard_*.png
+            app/test/goldens/guests_*.png

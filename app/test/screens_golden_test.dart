@@ -1,0 +1,88 @@
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lifafa/billing.dart';
+import 'package:lifafa/data/repo.dart';
+import 'package:lifafa/domain/models.dart';
+import 'package:lifafa/providers.dart';
+import 'package:lifafa/ui/guests_screen.dart';
+import 'package:lifafa/ui/new_event_wizard.dart';
+import 'package:lifafa/ui/theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+// 390dp goldens of the new-event wizard (4 steps) and the Guests tab (free, locked 31+, unlocked), light + dark.
+// Regenerate: flutter test --update-goldens test/screens_golden_test.dart (CI job "goldens" uploads them as an artifact).
+Future<void> _font(String family, String file) async {
+  final bytes = await File('${Platform.environment['FLUTTER_ROOT'] ?? '/home/user/sdk/flutter'}/bin/cache/artifacts/material_fonts/$file').readAsBytes();
+  await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+}
+
+ThemeData _withRoboto(ThemeData t) => t.copyWith(
+      textTheme: (t.brightness == Brightness.dark ? Typography.material2021().white : Typography.material2021().black)
+          .apply(fontFamily: 'Roboto', displayColor: t.colorScheme.onSurface, bodyColor: t.colorScheme.onSurface),
+    );
+
+void main() {
+  setUpAll(() async {
+    await _font('Roboto', 'Roboto-Regular.ttf');
+    await _font('NotoSerif', 'Roboto-Regular.ttf');
+    await _font('MaterialIcons', 'MaterialIcons-Regular.otf');
+  });
+
+  final themes = [('light', lifafaTheme()), ('dark', lifafaDarkTheme())];
+
+  for (final (mode, theme) in themes) {
+    Future<void> shell(WidgetTester t, FakeFirebaseFirestore db, Widget home, {bool unlocked = false}) async {
+      t.view.physicalSize = const Size(1170, 2532); // 390dp at 3x
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(ProviderScope(
+        overrides: [repoProvider.overrideWithValue(LifafaRepo(db)), unlockedProvider.overrideWith((ref) => Stream.value(unlocked))],
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: _withRoboto(theme), home: home),
+      ));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }
+
+    testWidgets('wizard steps $mode', (t) async {
+      await shell(t, FakeFirebaseFirestore(), const NewEventWizard(uid: 'u1'));
+      await t.enterText(find.byType(TextField).first, 'Asha & Dev');
+      for (var i = 1; i <= 4; i++) {
+        await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/wizard_${i}_$mode.png'));
+        if (i < 4) {
+          await t.tap(find.byKey(const Key('wizard-next')));
+          await t.pumpAndSettle();
+        }
+      }
+      // Design step again with a template selected, to show the live preview in its colours.
+      await t.tap(find.text('Back'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('wizard-design-peacock')));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/wizard_design_peacock_$mode.png'));
+    });
+
+    for (final (label, count, unlocked) in [('free', 12, false), ('locked', 34, false), ('unlocked', 34, true)]) {
+      testWidgets('guests $label $mode', (t) async {
+        final db = FakeFirebaseFirestore();
+        await db.collection('events').doc('e1').collection('rsvps').get();
+        for (var i = 0; i < count; i++) {
+          await db.collection('events').doc('e1').collection('rsvps').add({
+            'guestName': 'Guest ${i + 1}',
+            'replies': {'f1': 1 + i % 3},
+            'note': '',
+            'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1, 0, i)),
+          });
+        }
+        final event = LifafaEvent(
+            id: 'e1', ownerUid: 'u1', shareCode: 'ABC123', type: 'wedding', coupleNames: 'Asha & Dev', functions: [EventFunction(id: 'f1', name: 'Wedding', date: '2027-02-14')]);
+        await shell(t, db, Scaffold(body: GuestsScreen(event: event)), unlocked: unlocked);
+        await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_$mode.png'));
+      });
+    }
+  }
+}

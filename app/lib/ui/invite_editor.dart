@@ -48,7 +48,7 @@ class InviteEditor extends ConsumerStatefulWidget {
 }
 
 class _InviteEditorState extends ConsumerState<InviteEditor> {
-  late String design = inviteThemes.containsKey(widget.event.design) || occasionDesigns.containsKey(widget.event.design)
+  late String design = inviteThemes.containsKey(widget.event.design) || templateDesigns.containsKey(widget.event.design) || occasionDesigns.containsKey(widget.event.design)
       ? widget.event.design
       : suggestedDesign[widget.event.type] ?? inviteThemes.keys.first;
   late final families = TextEditingController(text: widget.event.families);

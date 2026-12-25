@@ -13,11 +13,17 @@ final unlockedProvider = StreamProvider<bool>((ref) async* {
   try {
     iap = InAppPurchase.instance;
     if (!await iap.isAvailable()) return;
-    await iap.restorePurchases();
   } catch (_) {
     return;
   }
-  await for (final list in iap.purchaseStream) {
+  // Listen first: restored purchases are emitted once, so a late subscriber misses them.
+  final events = iap.purchaseStream.asBroadcastStream();
+  final sub = events.listen((_) {});
+  ref.onDispose(sub.cancel);
+  try {
+    await iap.restorePurchases();
+  } catch (_) {}
+  await for (final list in events) {
     for (final p in list) {
       if (p.pendingCompletePurchase) await iap.completePurchase(p);
     }
