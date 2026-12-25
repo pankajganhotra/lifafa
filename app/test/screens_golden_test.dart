@@ -54,13 +54,16 @@ void main() {
       for (var i = 1; i <= 4; i++) {
         await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/wizard_${i}_$mode.png'));
         if (i < 4) {
+          await t.scrollUntilVisible(find.byKey(const Key('wizard-next')), 200, scrollable: find.byType(Scrollable).first);
           await t.tap(find.byKey(const Key('wizard-next')));
           await t.pumpAndSettle();
         }
       }
       // Design step again with a template selected, to show the live preview in its colours.
+      await t.scrollUntilVisible(find.text('Back'), 200, scrollable: find.byType(Scrollable).first);
       await t.tap(find.text('Back'));
       await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('wizard-design-peacock')), -200, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byKey(const Key('wizard-design-peacock')));
       await t.pumpAndSettle();
       await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/wizard_design_peacock_$mode.png'));
