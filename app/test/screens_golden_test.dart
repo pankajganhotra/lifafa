@@ -30,7 +30,7 @@ ThemeData _withRoboto(ThemeData t) {
   final btn = WidgetStatePropertyAll(label);
   return t.copyWith(
     textTheme: tt,
-    chipTheme: t.chipTheme.copyWith(labelStyle: tt.labelLarge),
+    chipTheme: t.chipTheme.copyWith(labelStyle: tt.labelLarge, secondaryLabelStyle: tt.labelLarge),
     filledButtonTheme: FilledButtonThemeData(style: (t.filledButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
     outlinedButtonTheme: OutlinedButtonThemeData(style: (t.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
     textButtonTheme: TextButtonThemeData(style: (t.textButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
@@ -109,7 +109,7 @@ void main() {
         await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_$mode.png'));
         if (count > 30) {
           // Scroll to the 31st household: locked shows the blurred rows + unlock button, unlocked shows the real rows.
-          await t.drag(find.byType(Scrollable).first, const Offset(0, -2200));
+          await t.drag(find.byType(Scrollable).first, const Offset(0, -5000));
           await t.pumpAndSettle();
           if (!unlocked) expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
           await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_rows31_$mode.png'));
