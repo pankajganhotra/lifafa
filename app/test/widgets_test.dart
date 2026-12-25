@@ -185,6 +185,7 @@ void main() {
     expect(find.byKey(const Key('wizard-preview')), findsOneWidget);
     await t.tap(find.byKey(const Key('wizard-design-jheel')));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('wizard-next')), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('wizard-next')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('wizard-shagun')));
