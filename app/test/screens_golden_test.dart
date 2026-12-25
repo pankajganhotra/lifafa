@@ -109,7 +109,8 @@ void main() {
         await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_$mode.png'));
         if (count > 30) {
           // Scroll to the 31st household: locked shows the blurred rows + unlock button, unlocked shows the real rows.
-          await t.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+          final pos = t.state<ScrollableState>(find.byType(Scrollable).first).position;
+          pos.jumpTo(pos.maxScrollExtent);
           await t.pumpAndSettle();
           if (!unlocked) expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
           await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_rows31_$mode.png'));
