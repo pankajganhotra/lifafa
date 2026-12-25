@@ -1,0 +1,40 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+/// Play Console one-time (non-consumable) product, Rs 499: unlimited guests and events.
+const unlimitedProductId = 'unlimited_499';
+
+/// True once this device holds the purchase (Play entitlement, no server). Tests override this.
+final unlockedProvider = StreamProvider<bool>((ref) async* {
+  yield false;
+  if (kIsWeb) return;
+  final InAppPurchase iap;
+  try {
+    iap = InAppPurchase.instance;
+    if (!await iap.isAvailable()) return;
+    await iap.restorePurchases();
+  } catch (_) {
+    return;
+  }
+  await for (final list in iap.purchaseStream) {
+    for (final p in list) {
+      if (p.pendingCompletePurchase) await iap.completePurchase(p);
+    }
+    if (list.any((p) => p.productID == unlimitedProductId && (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored))) {
+      yield true;
+    }
+  }
+});
+
+/// Opens the Play purchase sheet. Returns an error message, or null when the sheet opened.
+final buyUnlimitedProvider = Provider<Future<String?> Function()>((ref) => () async {
+      try {
+        final r = await InAppPurchase.instance.queryProductDetails({unlimitedProductId});
+        if (r.productDetails.isEmpty) return 'The purchase is not available right now. Try again later.';
+        await InAppPurchase.instance.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: r.productDetails.first));
+        return null;
+      } catch (_) {
+        return 'The purchase is not available right now. Try again later.';
+      }
+    });

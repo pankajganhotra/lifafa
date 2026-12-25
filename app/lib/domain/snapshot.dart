@@ -55,15 +55,10 @@ Map<String, int> totalsByGoal(Iterable<Contribution> entries) {
 
 /// Share text for WhatsApp: names, date, link. No amounts.
 String shareText(LifafaEvent e, String url) {
-  final occasion = eventTypes[e.type] ?? 'celebration';
+  final occasion = (eventTypes[e.type] ?? 'celebration').toLowerCase();
   final when = e.date.isEmpty ? '' : ' on ${longDate(e.date)}';
   final who = e.coupleNames.isEmpty ? e.title : e.coupleNames;
-  // With an invitation the link is an invite first; goals and shagun are on the same page.
-  if (e.functions.isNotEmpty || !e.shagunOn) {
-    return 'You are invited to $who\'s ${occasion.toLowerCase()}$when. Open the invitation and tell us if you can come: $url';
-  }
-  return 'You are part of $who\'s ${occasion.toLowerCase()}$when. '
-      'Instead of a gift, you can add your shagun to what we are saving for: $url';
+  return '$who invite you to their $occasion$when. ${e.shagunOn ? 'Invite, RSVP and shagun' : 'Invite and RSVP'}: $url';
 }
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

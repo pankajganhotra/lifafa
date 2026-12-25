@@ -74,7 +74,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Wishlist'),
+          const NavigationDestination(icon: Icon(Icons.checklist_outlined), label: 'Invite'),
           const NavigationDestination(icon: Icon(Icons.people_outline), label: 'Guests'),
           NavigationDestination(
             icon: Badge(
@@ -83,7 +83,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
               label: Text('$pending'),
               child: const Icon(Icons.menu_book_outlined),
             ),
-            label: 'Register',
+            label: 'Shagun',
           ),
           const NavigationDestination(icon: Icon(Icons.ios_share), label: 'Share'),
         ],
