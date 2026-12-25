@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:lifafa/domain/models.dart';
 import 'package:lifafa/ui/components/envelope.dart';
 import 'package:material_ui/material_ui.dart';
 
