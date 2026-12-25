@@ -21,10 +21,25 @@ Future<void> _font(String family, String file) async {
   await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
 }
 
-ThemeData _withRoboto(ThemeData t) => t.copyWith(
-      textTheme: (t.brightness == Brightness.dark ? Typography.material2021().white : Typography.material2021().black)
-          .apply(fontFamily: 'Roboto', displayColor: t.colorScheme.onSurface, bodyColor: t.colorScheme.onSurface),
-    );
+// tvc_core's component themes name their own family, which the test engine cannot resolve (solid blocks).
+// Re-state every text style that reaches a visible label with Roboto.
+ThemeData _withRoboto(ThemeData t) {
+  final tt = (t.brightness == Brightness.dark ? Typography.material2021().white : Typography.material2021().black)
+      .apply(fontFamily: 'Roboto', displayColor: t.colorScheme.onSurface, bodyColor: t.colorScheme.onSurface);
+  final label = tt.labelLarge!.copyWith(fontWeight: FontWeight.w600);
+  final btn = WidgetStatePropertyAll(label);
+  return t.copyWith(
+    textTheme: tt,
+    chipTheme: t.chipTheme.copyWith(labelStyle: tt.labelLarge),
+    filledButtonTheme: FilledButtonThemeData(style: (t.filledButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: (t.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
+    textButtonTheme: TextButtonThemeData(style: (t.textButtonTheme.style ?? const ButtonStyle()).copyWith(textStyle: btn)),
+    inputDecorationTheme: t.inputDecorationTheme.copyWith(
+      hintStyle: tt.bodyLarge!.copyWith(color: t.colorScheme.onSurfaceVariant),
+      labelStyle: tt.bodyLarge!.copyWith(color: t.colorScheme.onSurfaceVariant),
+    ),
+  );
+}
 
 void main() {
   setUpAll(() async {
