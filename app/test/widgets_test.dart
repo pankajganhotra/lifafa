@@ -143,10 +143,10 @@ void main() {
     await t.tap(find.text('Guests'));
     await t.pumpAndSettle();
     expect((await rsvps.get()).docs.length, 31);
+    expect(find.textContaining('1 reply is hidden'), findsOneWidget);
     await t.scrollUntilVisible(find.byKey(const Key('unlock-guests')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
     expect(find.text('Unlock all guests for ₹499'), findsOneWidget);
-    expect(find.textContaining('1 reply is hidden'), findsOneWidget);
     unlocked = true;
     await pump(t, EventScreen(eventId: id));
     await t.tap(find.text('Guests'));
