@@ -148,6 +148,7 @@ void main() {
     expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
     expect(find.text('Unlock all guests for ₹499'), findsOneWidget);
     unlocked = true;
+    await t.pumpWidget(const SizedBox());
     await pump(t, EventScreen(eventId: id));
     await t.tap(find.text('Guests'));
     await t.pumpAndSettle();
