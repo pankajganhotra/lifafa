@@ -188,7 +188,7 @@ class Goal {
       {'title': title, 'icon': icon, 'order': order, 'targetPaise': targetPaise, 'confirmedPaise': confirmedPaise};
 }
 
-/// One line of the shagun register, entered by the couple or a co-host.
+/// One line of the gift register, entered by the couple or a co-host.
 class Contribution {
   Contribution({
     required this.id,

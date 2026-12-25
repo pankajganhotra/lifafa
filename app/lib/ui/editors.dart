@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../brand.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/upi.dart';
@@ -232,10 +233,10 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
 
   Future<void> _testPay() async {
     if (kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Test the UPI payment from the Lifafa app on your phone')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Test the UPI payment from the Blessbox app on your phone')));
       return;
     }
-    final link = upiLink(vpa: vpa.text, payeeName: payee.text.trim(), amountPaise: 100, note: 'Shagun Lifafa test');
+    final link = upiLink(vpa: vpa.text, payeeName: payee.text.trim(), amountPaise: 100, note: '$appName test');
     final ok = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
     if (!mounted) return;
     if (ok) {
@@ -266,7 +267,7 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
       appBar: AppBar(title: const Text('Your UPI ID')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text(
-          'Guests pay straight from their UPI app to this ID. Shagun Lifafa never holds the money.',
+          'Guests pay straight from their UPI app to this ID. $appName never holds the money.',
           style: TextStyle(color: inkSoft),
         ),
         const SizedBox(height: 16),

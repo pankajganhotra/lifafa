@@ -10,7 +10,7 @@ const _channelIcon = {
   'gift': Icons.card_giftcard_outlined,
 };
 
-/// One line of the shagun register: a channel avatar, who it is from, the channel / goal / note, and
+/// One line of the gift register: a channel avatar, who it is from, the channel / goal / note, and
 /// the amount (or "Gift" for a gift with no value) on the right.
 class RegisterRow extends StatelessWidget {
   const RegisterRow({

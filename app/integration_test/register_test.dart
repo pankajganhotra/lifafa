@@ -38,7 +38,7 @@ void main() {
     final id = await seedWishlist(goals: [(title: 'Honeymoon', rupees: 150000)]);
     await signInAndOpen(t, 'Aisha & Kabir');
     await goTab(t, 'Register');
-    expect(find.text('No shagun yet'), findsOneWidget);
+    expect(find.text('No gifts yet'), findsOneWidget);
 
     await _addEntry(t, name: 'Rohit Sharma', amount: '1100');
     expect(_total(t), '₹1,100');

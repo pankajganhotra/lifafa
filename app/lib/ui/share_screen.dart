@@ -28,8 +28,8 @@ class _ShareScreenState extends State<ShareScreen> {
     final image = await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
     final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     await SharePlus.instance.share(ShareParams(
-      files: [XFile.fromData(png, mimeType: 'image/png', name: 'shagun-lifafa.png')],
-      fileNameOverrides: const ['shagun-lifafa.png'],
+      files: [XFile.fromData(png, mimeType: 'image/png', name: 'blessbox.png')],
+      fileNameOverrides: const ['blessbox.png'],
       text: shareUrl(widget.event.shareCode),
     ));
   }

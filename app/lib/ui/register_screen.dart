@@ -89,7 +89,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _export(List<Contribution> entries) async {
     final bytes = utf8.encode(registerCsv(entries, widget.goals));
-    final name = widget.event.coupleNames.isEmpty ? 'shagun-register' : 'shagun-${widget.event.coupleNames}';
+    final name = widget.event.coupleNames.isEmpty ? 'gift-register' : 'gifts-${widget.event.coupleNames}';
     await SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(bytes, mimeType: 'text/csv', name: '$name.csv')],
       fileNameOverrides: ['${name.replaceAll(RegExp(r'[^\w-]+'), '-')}.csv'],
@@ -119,7 +119,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             key: const Key('add-entry'),
             onPressed: _add,
             icon: const Icon(Icons.add),
-            label: const Text('Add shagun'),
+            label: const Text('Add gift'),
           ),
           body: ListView(
             padding: EdgeInsets.fromLTRB(k.lg, k.sm, k.lg, 96),
@@ -154,10 +154,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   child: Column(children: [
                     Icon(Icons.mail_outline, size: 48, color: scheme.onSurfaceVariant),
                     SizedBox(height: k.md),
-                    Text('No shagun yet', style: Theme.of(context).textTheme.titleLarge),
+                    Text('No gifts yet', style: Theme.of(context).textTheme.titleLarge),
                     SizedBox(height: k.sm),
                     Text(
-                      'When a UPI payment arrives, its note says who sent it ("Shagun from …") and the goal they picked. Add it here and choose that goal under "Towards", along with cash envelopes and gifts.',
+                      'When a UPI payment arrives, its note says who sent it ("Gift from …") and the goal they picked. Add it here and choose that goal under "Towards", along with cash envelopes and gifts.',
                       textAlign: TextAlign.center,
                       style: muted,
                     ),

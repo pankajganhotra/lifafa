@@ -243,7 +243,7 @@ class _InviteEditorState extends ConsumerState<InviteEditor> {
             contentPadding: EdgeInsets.zero,
             value: shagunOn,
             onChanged: (v) => setState(() => shagunOn = v),
-            title: const Text('Let guests give shagun'),
+            title: const Text('Let guests give gifts'),
             subtitle: const Text('Off: the page is only an invitation. No goals or UPI ID needed.'),
           ),
           for (final m in errors)

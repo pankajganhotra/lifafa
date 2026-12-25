@@ -4,8 +4,8 @@ import 'package:tvc_core/tvc_core.dart';
 const introPages = [
   TvcOnboardingPage(
     icon: Icons.mail_outline,
-    title: 'A digital shagun envelope',
-    body: 'List what you are saving for, like a honeymoon or a first home, and let guests give shagun toward it.',
+    title: 'A digital gift envelope',
+    body: 'List what you are saving for, like a honeymoon or a first home, and let guests give a gift toward it.',
   ),
   TvcOnboardingPage(
     icon: Icons.qr_code_2,

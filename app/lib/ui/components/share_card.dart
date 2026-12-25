@@ -25,7 +25,7 @@ class ShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: 'Invite card for $names. Scan the QR code to send your shagun.',
+    label: 'Invite card for $names. Scan the QR code to send your gift.',
     // A fixed-size card that is exported as an image: it ignores the user's text scale.
     child: MediaQuery.withNoTextScaling(
       child: ExcludeSemantics(
@@ -76,7 +76,7 @@ class ShareCard extends StatelessWidget {
               ),
               const Spacer(),
               const Text(
-                'Scan to send your shagun',
+                'Scan to send your gift',
                 style: TextStyle(color: _accent, fontWeight: FontWeight.w600),
               ),
             ],

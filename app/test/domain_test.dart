@@ -42,8 +42,8 @@ void main() {
     });
     test('builds the exact link', () {
       expect(
-        upiLink(vpa: 'aisha.k@okaxis', payeeName: 'Aisha Khan', amountPaise: 110000, note: 'Shagun from Rohit'),
-        'upi://pay?pa=aisha.k%40okaxis&pn=Aisha%20Khan&am=1100.00&tn=Shagun%20from%20Rohit&cu=INR',
+        upiLink(vpa: 'aisha.k@okaxis', payeeName: 'Aisha Khan', amountPaise: 110000, note: 'Gift from Rohit'),
+        'upi://pay?pa=aisha.k%40okaxis&pn=Aisha%20Khan&am=1100.00&tn=Gift%20from%20Rohit&cu=INR',
       );
     });
     test('note is cut to 50 chars', () {

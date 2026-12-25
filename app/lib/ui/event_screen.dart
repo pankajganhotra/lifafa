@@ -96,7 +96,7 @@ class _EventScreenState extends ConsumerState<EventScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Delete this wishlist?'),
-          content: const Text('Your goals, guest replies, the shagun register and the guest page are removed. This cannot be undone.'),
+          content: const Text('Your goals, guest replies, the gift register and the guest page are removed. This cannot be undone.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
             TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.primary))),
@@ -168,7 +168,7 @@ class WishlistTab extends ConsumerWidget {
             Expanded(child: Text(goals.isEmpty ? 'Add goals' : 'Edit goals', style: Theme.of(context).textTheme.titleMedium)),
           ]),
         ),
-        const SectionLabel('WHERE SHAGUN GOES'),
+        const SectionLabel('WHERE GIFTS GO'),
         TvcCard(
           onTap: () => _open(context, UpiSetup(event: e)),
           child: Row(children: [

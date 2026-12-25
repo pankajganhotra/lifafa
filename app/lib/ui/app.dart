@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tvc_core/tvc_core.dart';
 
+import '../brand.dart';
 import '../domain/models.dart';
 import '../domain/snapshot.dart';
 import '../providers.dart';
@@ -15,7 +16,7 @@ class LifafaApp extends StatelessWidget {
   const LifafaApp({super.key});
   @override
   Widget build(BuildContext context) =>
-      MaterialApp(title: 'Shagun Lifafa', theme: lifafaTheme(), debugShowCheckedModeBanner: false, builder: kIsWeb ? (context, child) => WebFrame(child: child!) : null, home: const TvcOnboardingGate(pages: introPages, child: AuthGate()));
+      MaterialApp(title: appName, theme: lifafaTheme(), debugShowCheckedModeBanner: false, builder: kIsWeb ? (context, child) => WebFrame(child: child!) : null, home: const TvcOnboardingGate(pages: introPages, child: AuthGate()));
 }
 
 class AuthGate extends ConsumerWidget {
@@ -65,10 +66,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Shagun Lifafa', maxLines: 1, softWrap: false, style: t.headlineMedium)),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(appName, maxLines: 1, softWrap: false, style: t.headlineMedium)),
               const SizedBox(height: 12),
               Text(
-                'List what you are saving for. Guests give their shagun by UPI, straight to you, '
+                'List what you are saving for. Guests give gifts by UPI, straight to you, '
                 'and you keep one register of every envelope, transfer and gift.',
                 style: t.bodyLarge?.copyWith(color: inkSoft, height: 1.45),
               ),
@@ -128,7 +129,7 @@ class HomeScreen extends ConsumerWidget {
               final auth = ref.read(authActionsProvider);
               if (v == 'signout') return auth.signOut();
               final ok = await confirmDeleteAccount(context,
-                  appName: 'Lifafa', what: 'wishlists, goals and register entries (your guest pages go offline)');
+                  appName: appName, what: 'wishlists, goals and register entries (your guest pages go offline)');
               if (!ok) return;
               await ref.read(repoProvider).deleteAccount(uid);
               await auth.deleteUser();
