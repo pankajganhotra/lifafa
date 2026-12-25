@@ -29,6 +29,10 @@ ThemeData _withRoboto(ThemeData t) => t.copyWith(
 void main() {
   setUpAll(() async {
     await _font('Roboto', 'Roboto-Regular.ttf');
+    await _font('Roboto', 'Roboto-Medium.ttf');
+    await _font('Roboto', 'Roboto-Bold.ttf');
+    // Anything without an explicit family would fall back to the test font (solid blocks); give it real glyphs.
+    await _font('Ahem', 'Roboto-Regular.ttf');
     await _font('NotoSerif', 'Roboto-Regular.ttf');
     await _font('MaterialIcons', 'MaterialIcons-Regular.otf');
   });
@@ -66,6 +70,9 @@ void main() {
       await t.scrollUntilVisible(find.byKey(const Key('wizard-design-peacock')), -200, scrollable: find.byType(Scrollable).first);
       await t.tap(find.byKey(const Key('wizard-design-peacock')));
       await t.pumpAndSettle();
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 2000)); // back to the top, where the live preview sits
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('wizard-preview')), findsOneWidget);
       await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/wizard_design_peacock_$mode.png'));
     });
 
@@ -85,6 +92,13 @@ void main() {
             id: 'e1', ownerUid: 'u1', shareCode: 'ABC123', type: 'wedding', coupleNames: 'Asha & Dev', functions: [EventFunction(id: 'f1', name: 'Wedding', date: '2027-02-14')]);
         await shell(t, db, Scaffold(body: GuestsScreen(event: event)), unlocked: unlocked);
         await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_$mode.png'));
+        if (count > 30) {
+          // Scroll to the 31st household: locked shows the blurred rows + unlock button, unlocked shows the real rows.
+          await t.drag(find.byType(Scrollable).first, const Offset(0, -2200));
+          await t.pumpAndSettle();
+          if (!unlocked) expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
+          await expectLater(find.byType(Scaffold), matchesGoldenFile('goldens/guests_${label}_rows31_$mode.png'));
+        }
       });
     }
   }
