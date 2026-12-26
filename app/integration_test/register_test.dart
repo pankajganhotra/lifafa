@@ -37,7 +37,7 @@ void main() {
   testWidgets('UPI, cash and gift entries: totals and the goal total follow the register', (t) async {
     final id = await seedWishlist(goals: [(title: 'Honeymoon', rupees: 150000)]);
     await signInAndOpen(t, 'Aisha & Kabir');
-    await goTab(t, 'Register');
+    await goTab(t, 'Shagun');
     expect(find.text('No shagun yet'), findsOneWidget);
 
     await _addEntry(t, name: 'Rohit Sharma', amount: '1100');
@@ -63,7 +63,7 @@ void main() {
       entries: [(name: 'Rohit Sharma', rupees: 1100, channel: 'upi', goalTitle: 'Honeymoon')],
     );
     await signInAndOpen(t, 'Aisha & Kabir');
-    await goTab(t, 'Register');
+    await goTab(t, 'Shagun');
     await t.tap(find.text('Rohit Sharma'));
     await waitFor(t, find.byKey(const Key('entry-amount')));
     await t.enterText(find.byKey(const Key('entry-amount')), '2000');
@@ -83,7 +83,7 @@ void main() {
       entries: [(name: 'Rohit Sharma', rupees: 1100, channel: 'upi', goalTitle: 'Honeymoon')],
     );
     await signInAndOpen(t, 'Aisha & Kabir');
-    await goTab(t, 'Register');
+    await goTab(t, 'Shagun');
 
     await t.drag(find.text('Rohit Sharma'), const Offset(-600, 0));
     await waitFor(t, find.text('Removed Rohit Sharma'));
@@ -103,7 +103,7 @@ void main() {
       (name: 'Meera Iyer', rupees: 501, channel: 'cash', goalTitle: null),
     ]);
     await signInAndOpen(t, 'Aisha & Kabir');
-    await goTab(t, 'Register');
+    await goTab(t, 'Shagun');
     expect(find.text('Rohit Sharma'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'meera');
     await t.pump();

@@ -45,7 +45,7 @@ class _ShareScreenState extends State<ShareScreen> {
         key: Key('share-locked'),
         illustration: Icon(Icons.lock_outline, size: 56),
         title: 'Not live yet',
-        body: 'Go live from the Wishlist tab first. Until then, the link shows guests nothing.',
+        body: 'Go live from the Invite tab first. Until then, the link shows guests nothing.',
       );
     }
     return ListView(padding: EdgeInsets.all(k.lg), children: [

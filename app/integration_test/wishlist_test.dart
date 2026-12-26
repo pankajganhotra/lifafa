@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:lifafa/domain/models.dart';
 import 'package:lifafa/ui/components/envelope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,28 +15,32 @@ void main() {
     EmulatorGoogle.googleAccount = 'owner';
   });
 
-  for (final type in eventTypes.keys) {
-    final label = eventTypes[type]!;
-    testWidgets('creates a $label wishlist as a draft owned by the signed-in user', (t) async {
-      final uid = await uidOf('owner');
-      await signInThroughUi(t);
-      await waitFor(t, find.text('New wishlist'));
-      await idle(t);
-      await t.tap(find.text('New wishlist'));
-      await waitFor(t, find.widgetWithText(ListTile, label));
-      await t.tap(find.widgetWithText(ListTile, label));
-      await waitFor(t, find.byType(NavigationBar));
+  testWidgets('the wizard creates a draft wedding owned by the signed-in user', (t) async {
+    final uid = await uidOf('owner');
+    await signInThroughUi(t);
+    await waitFor(t, find.text('New event'));
+    await idle(t);
+    await t.tap(find.text('New event'));
+    await waitFor(t, find.byKey(const Key('wizard-names')));
+    await t.enterText(find.byKey(const Key('wizard-names')), 'Aisha & Kabir');
+    for (var i = 0; i < 3; i++) {
+      await t.tap(find.byKey(const Key('wizard-next')));
+      await t.pumpAndSettle();
+    }
+    await t.tap(find.byKey(const Key('wizard-shagun')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await waitFor(t, find.byType(NavigationBar));
 
-      final owned = await FirebaseFirestore.instance.collection('events').where('ownerUid', isEqualTo: uid).get();
-      expect(owned.docs, hasLength(1));
-      final data = owned.docs.single.data();
-      expect(data['type'], type);
-      expect(data['status'], 'draft');
-      expect(data['coHostUids'], isEmpty);
-      expect(data['shareCode'], hasLength(9));
-      expect(await adminDoc('publicSnapshots/${data['shareCode']}'), isNull, reason: 'a draft has no guest page');
-    });
-  }
+    final owned = await FirebaseFirestore.instance.collection('events').where('ownerUid', isEqualTo: uid).get();
+    expect(owned.docs, hasLength(1));
+    final data = owned.docs.single.data();
+    expect(data['type'], 'wedding');
+    expect(data['status'], 'draft');
+    expect(data['coHostUids'], isEmpty);
+    expect(data['shareCode'], hasLength(9));
+    expect(await adminDoc('publicSnapshots/${data['shareCode']}'), isNull, reason: 'a draft has no guest page');
+  });
 
   testWidgets('edit details: names, occasion, thank-you and totals switch save to the wishlist', (t) async {
     final id = await seedWishlist();

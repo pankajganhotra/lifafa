@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifafa/domain/guests.dart';
 import 'package:lifafa/domain/models.dart';
 import 'package:lifafa/domain/money.dart';
 import 'package:lifafa/domain/share_code.dart';
@@ -121,6 +122,36 @@ void main() {
       expect(t, contains('14 Feb 2027'));
       expect(t, contains('https://www.thevibecoder.co.in/lifafa/ABCDEFGH1'));
       expect(t, isNot(contains('₹')));
+    });
+  });
+
+  group('guest list', () {
+    Rsvp r(String n, Map<String, int> m, int day, {String note = ''}) =>
+        Rsvp(guestName: n, replies: m, note: note, createdAt: DateTime(2026, 12, day));
+    test('households skip "cannot come" and count in arrival order', () {
+      final rows = [r('B', {'f1': 2}, 3), r('A', {'f1': 1, 'f2': 3}, 2), r('C', {'f1': 0}, 1)];
+      expect(householdsOf(rows).map((e) => e.guestName), ['A', 'B']);
+      expect(householdCounts(rows), {'f1': 2, 'f2': 1});
+    });
+    test('search matches name, phone and note', () {
+      final g = Rsvp(guestName: 'Ravi Shah', phone: '98123', note: 'veg', createdAt: DateTime(2026));
+      expect(matchesSearch(g, 'ravi'), isTrue);
+      expect(matchesSearch(g, '981'), isTrue);
+      expect(matchesSearch(g, 'VEG'), isTrue);
+      expect(matchesSearch(g, 'zoya'), isFalse);
+    });
+    test('CSV has a column per function and escapes commas, quotes and formulas', () {
+      final csv = guestsCsv(
+        [const EventFunction(id: 'f1', name: 'Haldi'), const EventFunction(id: 'f2', name: 'Wedding')],
+        [r('Shah, Ravi', {'f1': 2}, 1, note: '=HYPERLINK("x")')],
+      );
+      final lines = csv.replaceFirst('\uFEFF', '').trim().split('\n');
+      expect(lines[0], 'Name,Phone,Haldi,Wedding,Note');
+      expect(lines[1], '"Shah, Ravi",,2,0,"\'=HYPERLINK(""x"")"');
+    });
+    test('share text follows the spec', () {
+      final e = LifafaEvent(id: 'e', ownerUid: 'u', shareCode: 'X', coupleNames: 'Aisha & Kabir', date: '2027-02-14');
+      expect(shareText(e, 'https://u'), 'Aisha & Kabir invite you to their wedding on 14 Feb 2027. Invite, RSVP and shagun: https://u');
     });
   });
 }

@@ -17,7 +17,7 @@ void main() {
     await signInThroughUi(t);
     await waitFor(t, find.textContaining('Start a wishlist'));
     expect(find.textContaining('Start a wishlist'), findsOneWidget);
-    expect(find.text('New wishlist'), findsOneWidget);
+    expect(find.text('New event'), findsOneWidget);
   });
 
   testWidgets("home lists only the signed-in owner's wishlists", (t) async {

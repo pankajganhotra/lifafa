@@ -59,6 +59,14 @@ const occasionDesigns = <String, ({String name, int bg, int accent})>{
   'godh': (name: 'Baby shower', bg: 0xFFE6EEE4, accent: 0xFF9C2F48),
 };
 
+/// Invite templates (DESIGN.md, "Invite designs"): name, bg, ink, accent. Same hex values as the web.
+const templateDesigns = <String, ({String name, int bg, int ink, int accent})>{
+  'marigold': (name: 'Genda', bg: 0xFFFFF1CF, ink: 0xFF3B2206, accent: 0xFF9E450A),
+  'ivory': (name: 'Haathi daant', bg: 0xFFFBF7EE, ink: 0xFF2B241B, accent: 0xFF74551F),
+  'peacock': (name: 'Mor', bg: 0xFF0E3A3B, ink: 0xFFF3EEDF, accent: 0xFFE7C06A),
+  'minimal': (name: 'Saada', bg: 0xFFFFFFFF, ink: 0xFF1B1B1B, accent: 0xFFB0155A),
+};
+
 /// Suggested occasion design per event type.
 const suggestedDesign = <String, String>{
   'wedding': 'vivah',

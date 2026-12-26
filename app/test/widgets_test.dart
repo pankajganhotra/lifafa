@@ -2,12 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifafa/billing.dart';
 import 'package:lifafa/data/repo.dart';
 import 'package:lifafa/domain/models.dart';
 import 'package:lifafa/providers.dart';
 import 'package:lifafa/ui/app.dart';
 import 'package:lifafa/ui/editors.dart';
 import 'package:lifafa/ui/event_screen.dart';
+import 'package:lifafa/ui/new_event_wizard.dart';
 import 'package:lifafa/ui/register_screen.dart';
 import 'package:lifafa/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,8 +19,10 @@ void main() {
   late FakeFirebaseFirestore db;
   late LifafaRepo repo;
   late String id;
+  var unlocked = false;
 
   setUp(() async {
+    unlocked = false;
     db = FakeFirebaseFirestore();
     repo = LifafaRepo(db);
     id = await repo.createEvent(uid: 'u1', type: 'wedding');
@@ -29,7 +33,7 @@ void main() {
     t.view.devicePixelRatio = 2.5;
     addTearDown(t.view.reset);
     await t.pumpWidget(ProviderScope(
-      overrides: [repoProvider.overrideWithValue(repo), uidProvider.overrideWith((ref) => Stream.value('u1'))],
+      overrides: [repoProvider.overrideWithValue(repo), uidProvider.overrideWith((ref) => Stream.value('u1')), unlockedProvider.overrideWith((ref) => Stream.value(unlocked))],
       child: MaterialApp(theme: lifafaTheme(), home: child),
     ));
     await t.pumpAndSettle();
@@ -127,6 +131,72 @@ void main() {
     expect(find.text('25'), findsOneWidget); // 5 (latest from Ravi) + 20 (clamped)
     await repo.deleteEvent(id);
     expect((await rsvps.get()).docs, isEmpty);
+  });
+
+  testWidgets('free plan: the 31st household is saved but blurred; the purchase shows it', (t) async {
+    await repo.updateEvent(id, {'functions': [const EventFunction(id: 'f1', name: 'Haldi').toMap()]});
+    final rsvps = db.collection('events').doc(id).collection('rsvps');
+    for (var i = 1; i <= 31; i++) {
+      await rsvps.add({'guestName': 'Guest $i', 'replies': {'f1': 1}, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1, 0, i))});
+    }
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.text('Guests'));
+    await t.pumpAndSettle();
+    expect((await rsvps.get()).docs.length, 31);
+    expect(find.textContaining('1 reply is hidden'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('unlock-guests')), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('unlock-guests')), findsOneWidget);
+    expect(find.text('Unlock all guests for ₹499'), findsOneWidget);
+    unlocked = true;
+    await t.pumpWidget(const SizedBox());
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.text('Guests'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unlock-guests')), findsNothing);
+    expect(find.textContaining('hidden'), findsNothing);
+  });
+
+  testWidgets('guest search filters the list', (t) async {
+    await repo.updateEvent(id, {'functions': [const EventFunction(id: 'f1', name: 'Haldi').toMap()]});
+    final rsvps = db.collection('events').doc(id).collection('rsvps');
+    await rsvps.add({'guestName': 'Ravi', 'replies': {'f1': 2}, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1))});
+    await rsvps.add({'guestName': 'Zoya', 'replies': {'f1': 1}, 'note': '', 'createdAt': Timestamp.fromDate(DateTime(2026, 12, 2))});
+    await pump(t, EventScreen(eventId: id));
+    await t.tap(find.text('Guests'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('guest-search')), 'zoy');
+    await t.pumpAndSettle();
+    expect(find.text('Ravi'), findsNothing);
+    expect(find.text('Zoya'), findsOneWidget);
+  });
+
+  testWidgets('wizard needs names, then creates a draft event with its functions', (t) async {
+    await pump(t, const NewEventWizard(uid: 'u1'));
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await t.pumpAndSettle();
+    expect(find.text('Add your names to continue'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('wizard-names')), 'Aisha & Kabir');
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ActionChip, 'Haldi'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('wizard-preview')), findsOneWidget);
+    await t.tap(find.byKey(const Key('wizard-design-jheel')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('wizard-next')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-shagun')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-next')));
+    await t.pumpAndSettle();
+    final docs = (await db.collection('events').get()).docs.where((d) => d.id != id).toList();
+    expect(docs.length, 1);
+    final e = LifafaEvent.fromDoc(docs.single);
+    expect((e.coupleNames, e.design, e.shagunOn, e.functions.single.name), ('Aisha & Kabir', 'jheel', false, 'Haldi'));
+    expect(e.status, 'draft');
   });
 
   testWidgets('UPI test checkbox cannot be ticked before paying the ₹1', (t) async {
@@ -233,7 +303,7 @@ void main() {
       await seed();
       await pump(t, EventScreen(eventId: id));
       expect(find.byKey(const Key('claims-badge')), findsOneWidget);
-      await t.tap(find.text('Register'));
+      await t.tap(find.text('Shagun'));
       await t.pumpAndSettle();
       expect(find.text('To confirm (1)'), findsOneWidget);
       expect(find.text('Check your UPI app for this payment before confirming.'), findsOneWidget);
@@ -249,7 +319,7 @@ void main() {
     testWidgets('Deny asks first, then removes the claim and adds nothing', (t) async {
       await seed();
       await pump(t, EventScreen(eventId: id));
-      await t.tap(find.text('Register'));
+      await t.tap(find.text('Shagun'));
       await t.pumpAndSettle();
       await t.tap(find.text('Deny'));
       await t.pumpAndSettle();

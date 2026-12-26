@@ -119,6 +119,6 @@ void main() {
   }
 
   testWidgets('01 wishlist', (t) => shoot(t, '01_wishlist'));
-  testWidgets('02 register', (t) => shoot(t, '02_register', tab: 'Register'));
+  testWidgets('02 register', (t) => shoot(t, '02_register', tab: 'Shagun'));
   testWidgets('03 share', (t) => shoot(t, '03_share', tab: 'Share'));
 }

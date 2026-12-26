@@ -8,6 +8,7 @@ import '../domain/models.dart';
 import '../domain/snapshot.dart';
 import '../providers.dart';
 import 'event_screen.dart';
+import 'new_event_wizard.dart';
 import 'intro_pages.dart';
 import 'theme.dart';
 
@@ -92,27 +93,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.uid});
   final String uid;
 
-  Future<void> _new(BuildContext context, WidgetRef ref) async {
-    final type = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text('What are you celebrating?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-          for (final e in eventTypes.entries) ListTile(title: Text(e.value), onTap: () => Navigator.pop(c, e.key)),
-        ]),
-      ),
-    );
-    if (type == null || !context.mounted) return;
-    final String id;
-    try {
-      id = await ref.read(repoProvider).createEvent(uid: uid, type: type);
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Couldn't create the wishlist: $e")));
-      return;
-    }
-    if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => EventScreen(eventId: id)));
-  }
+  void _new(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => NewEventWizard(uid: uid)));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -142,9 +123,9 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _new(context, ref),
+        onPressed: () => _new(context),
         icon: const Icon(Icons.add),
-        label: const Text('New wishlist'),
+        label: const Text('New event'),
       ),
       body: events.when(
         loading: () => const Center(child: CircularProgressIndicator()),
