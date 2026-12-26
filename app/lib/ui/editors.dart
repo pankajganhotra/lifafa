@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
 import '../domain/upi.dart';
+import 'package:tvc_core/tvc_core.dart' show TvcFeedback;
 import '../providers.dart';
 import 'components/goal_card.dart';
 import 'theme.dart';
@@ -38,18 +39,33 @@ class _DetailsFormState extends ConsumerState<DetailsForm> {
     if (picked != null) setState(() => date = picked.toIso8601String().substring(0, 10));
   }
 
+  final namesFocus = FocusNode();
+  String? namesError;
+
   Future<void> _save() async {
+    if (names.text.trim().isEmpty) {
+      setState(() => namesError = 'Add your names, like Aisha & Kabir');
+      namesFocus.requestFocus();
+      return;
+    }
     final repo = ref.read(repoProvider);
-    await repo.updateEvent(widget.event.id, {
-      'coupleNames': names.text.trim(),
-      'title': names.text.trim(),
-      'type': type,
-      'date': date,
-      'thankYou': thanks.text.trim(),
-      'showTotals': showTotals,
-    });
-    await repo.publish(widget.event.id);
-    if (mounted) Navigator.pop(context);
+    try {
+      await repo.updateEvent(widget.event.id, {
+        'coupleNames': names.text.trim(),
+        'title': names.text.trim(),
+        'type': type,
+        'date': date,
+        'thankYou': thanks.text.trim(),
+        'showTotals': showTotals,
+      });
+      await repo.publish(widget.event.id);
+    } catch (e) {
+      if (mounted) TvcFeedback.failed(context, e, action: 'save your details');
+      return;
+    }
+    if (!mounted) return;
+    TvcFeedback.done(context, 'Saved');
+    Navigator.pop(context);
   }
 
   @override
@@ -58,9 +74,13 @@ class _DetailsFormState extends ConsumerState<DetailsForm> {
         body: ListView(padding: const EdgeInsets.all(16), children: [
           TextField(
             controller: names,
+            focusNode: namesFocus,
             textCapitalization: TextCapitalization.words,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Your names', hintText: 'Aisha & Kabir'),
+            onChanged: (_) {
+              if (namesError != null) setState(() => namesError = null);
+            },
+            decoration: InputDecoration(labelText: 'Your names', hintText: 'Aisha & Kabir', errorText: namesError),
           ),
           DropdownButtonFormField<String>(
             initialValue: type,
@@ -143,16 +163,25 @@ class _GoalsEditorState extends ConsumerState<GoalsEditor> {
     setState(() => errors = errs);
     if (errs.isNotEmpty) return;
     setState(() => saving = true);
-    await ref.read(repoProvider).saveGoals(widget.eventId, [
-      for (final r in rows)
-        Goal(
-          id: r.id,
-          title: r.title.text.trim(),
-          icon: r.icon,
-          targetPaise: parseRupeesToPaise(r.target.text, min: minTargetPaise, max: maxTargetPaise),
-        ),
-    ]);
-    if (mounted) Navigator.pop(context);
+    try {
+      await ref.read(repoProvider).saveGoals(widget.eventId, [
+        for (final r in rows)
+          Goal(
+            id: r.id,
+            title: r.title.text.trim(),
+            icon: r.icon,
+            targetPaise: parseRupeesToPaise(r.target.text, min: minTargetPaise, max: maxTargetPaise),
+          ),
+      ]);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      TvcFeedback.failed(context, e, action: 'save your goals');
+      return;
+    }
+    if (!mounted) return;
+    TvcFeedback.done(context, 'Goals saved');
+    Navigator.pop(context);
   }
 
   @override
@@ -245,18 +274,34 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
     }
   }
 
+  final vpaFocus = FocusNode();
+  final payeeFocus = FocusNode();
+  bool showErrors = false;
+
   Future<void> _save() async {
+    if (!(isValidVpa(vpa.text) && payee.text.trim().isNotEmpty)) {
+      setState(() => showErrors = true);
+      (isValidVpa(vpa.text) ? payeeFocus : vpaFocus).requestFocus();
+      return;
+    }
     final repo = ref.read(repoProvider);
     // Editing the UPI ID clears `tested`, so a new ID must be tested again, and a live page goes
     // offline until it is.
-    await repo.updateEvent(widget.event.id, {
-      'vpa': vpa.text.trim().toLowerCase(),
-      'payeeName': payee.text.trim(),
-      'upiTested': tested,
-      if (!tested && widget.event.isLive) 'status': 'draft',
-    });
-    await repo.publish(widget.event.id);
-    if (mounted) Navigator.pop(context);
+    try {
+      await repo.updateEvent(widget.event.id, {
+        'vpa': vpa.text.trim().toLowerCase(),
+        'payeeName': payee.text.trim(),
+        'upiTested': tested,
+        if (!tested && widget.event.isLive) 'status': 'draft',
+      });
+      await repo.publish(widget.event.id);
+    } catch (e) {
+      if (mounted) TvcFeedback.failed(context, e, action: 'save your UPI ID');
+      return;
+    }
+    if (!mounted) return;
+    TvcFeedback.done(context, 'UPI ID saved');
+    Navigator.pop(context);
   }
 
   @override
@@ -273,6 +318,7 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
         TextField(
           key: const Key('vpa'),
           controller: vpa,
+          focusNode: vpaFocus,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           onChanged: (_) => setState(() {
@@ -282,16 +328,23 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
           decoration: InputDecoration(
             labelText: 'UPI ID',
             hintText: 'name@okaxis',
-            errorText: vpa.text.isNotEmpty && !isValidVpa(vpa.text) ? 'That does not look like a UPI ID' : null,
+            errorText: (vpa.text.isNotEmpty || showErrors) && !isValidVpa(vpa.text)
+                ? (vpa.text.isEmpty ? 'Enter your UPI ID, like name@okaxis' : 'That does not look like a UPI ID')
+                : null,
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const Key('payee'),
           controller: payee,
+          focusNode: payeeFocus,
           textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Name on the bank account', helperText: 'Guests see this name in their UPI app before paying'),
+          decoration: InputDecoration(
+            labelText: 'Name on the bank account',
+            helperText: 'Guests see this name in their UPI app before paying',
+            errorText: showErrors && payee.text.trim().isEmpty ? 'Enter the name on the bank account' : null,
+          ),
         ),
         const SectionLabel('TEST IT WITH ₹1'),
         const Text(
@@ -308,7 +361,7 @@ class _UpiSetupState extends ConsumerState<UpiSetup> {
           title: const Text('The ₹1 arrived in my account'),
         ),
         const SizedBox(height: 16),
-        FilledButton(key: const Key('save-upi'), onPressed: valid ? _save : null, child: const Text('Save')),
+        FilledButton(key: const Key('save-upi'), onPressed: _save, child: const Text('Save')),
       ]),
     );
   }
