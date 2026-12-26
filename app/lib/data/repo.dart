@@ -58,7 +58,11 @@ class LifafaRepo {
     // A list query over events is denied by the rules (other users' events); a published code is a readable doc.
     final code = await uniqueShareCode((c) async => (await _snapshot(c).get()).exists);
     final ref = _events.doc();
-    await ref.set(LifafaEvent(id: ref.id, ownerUid: uid, shareCode: code, type: type).toMap());
+    // The code is reserved with the event, so nobody else can publish under it, even after this page is taken down.
+    await (db.batch()
+          ..set(ref, LifafaEvent(id: ref.id, ownerUid: uid, shareCode: code, type: type).toMap())
+          ..set(db.collection('shareCodes').doc(code), {'eventId': ref.id}))
+        .commit();
     return ref.id;
   }
 

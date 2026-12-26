@@ -8,12 +8,32 @@ service cloud.firestore {
       return signedIn() && (event(eventId).ownerUid == request.auth.uid || request.auth.uid in event(eventId).coHostUids);
     }
 
+    // Events made before codes were reserved have no entry; their page is safe while it exists.
+    function codeIsFor(code, eventId) {
+      let path = /databases/$(database)/documents/shareCodes/$(code);
+      return !exists(path) || get(path).data.eventId == eventId;
+    }
+
+    // Reserves a share code for its event, in the same batch that makes the event. Kept for good, so a page that was
+    // taken down cannot be claimed by somebody who still has the link.
+    match /shareCodes/{code} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['eventId']) && request.resource.data.eventId is string
+        && !exists(/databases/$(database)/documents/publicSnapshots/$(code))
+        && getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.shareCode == code
+        && getAfter(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.ownerUid == request.auth.uid;
+    }
+
     // The only thing guests can read. No server: the couple's app publishes it, and only a host (owner or co-host)
     // of the event whose share code this is may write it, with a fixed set of fields (no names or amounts).
     // A co-host cannot change the UPI ID, so the snapshot's vpa and payeeName must equal the event's.
     match /publicSnapshots/{code} {
-      allow read: if true;
+      // By code only: a list would hand out every couple's names and UPI ID.
+      allow get: if true;
+      // A page belongs to one event for good. Every guest knows the code, so without this a stranger could make an
+      // event with the same code and their own UPI ID, and write over the page.
       allow create, update: if signedIn()
+        && (resource == null ? codeIsFor(code, request.resource.data.eventId) : resource.data.eventId == request.resource.data.eventId)
         && request.resource.data.eventId is string
         && isHost(request.resource.data.eventId)
         && event(request.resource.data.eventId).shareCode == code
@@ -96,6 +116,31 @@ service cloud.firestore {
         && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
         && request.resource.data.product in ['kafila-run', 'openpace', 'lifafa', 'hisaab']
         && request.resource.data.source is string && request.resource.data.source.size() <= 40
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // The waitlist on the Lifafa site, and one entry per visitor. Create-only; the site's server routes write them.
+    match /inviteWaitlist/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'contact', 'contactType', 'month', 'guests', 'pay',
+             'utmSource', 'utmMedium', 'utmCampaign', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 80
+        && request.resource.data.contact is string
+        && (request.resource.data.contactType == 'email'
+              ? request.resource.data.contact.size() <= 254 && request.resource.data.contact.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+              : request.resource.data.contactType == 'whatsapp' && request.resource.data.contact.matches('^[+]91[6-9][0-9]{9}$'))
+        && request.resource.data.month is string && request.resource.data.month.matches('^(20[0-9]{2}-[0-9]{2}|later|unknown)$')
+        && request.resource.data.guests is int && request.resource.data.guests >= 1 && request.resource.data.guests <= 10000
+        && request.resource.data.pay in ['yes', 'maybe', 'no']
+        && request.resource.data.utmSource is string && request.resource.data.utmSource.size() <= 60
+        && request.resource.data.utmMedium is string && request.resource.data.utmMedium.size() <= 60
+        && request.resource.data.utmCampaign is string && request.resource.data.utmCampaign.size() <= 60
+        && request.resource.data.createdAt == request.time;
+    }
+    match /inviteVisits/{id} {
+      allow create: if id.matches('^[0-9a-f]{32}$')
+        && request.resource.data.keys().hasOnly(['utmSource', 'ref', 'createdAt'])
+        && request.resource.data.utmSource is string && request.resource.data.utmSource.size() <= 60
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 100
         && request.resource.data.createdAt == request.time;
     }
   }

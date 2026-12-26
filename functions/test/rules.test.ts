@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, deleteDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, deleteDoc, where, writeBatch } from "firebase/firestore";
 
 // Runs only against the Firestore emulator (CI: `firebase emulators:exec`).
 const run = process.env.FIRESTORE_EMULATOR_HOST ? describe : describe.skip;
@@ -47,6 +47,57 @@ run("firestore rules", () => {
     await assertFails(setDoc(doc(as("cohost"), "publicSnapshots/K7Q2M9XPA"), { ...snap, vpa: "thief@ybl" }));
     await assertFails(setDoc(doc(as("stranger"), "publicSnapshots/K7Q2M9XPA"), snap));
     await assertFails(setDoc(doc(as("owner"), "publicSnapshots/ZZZZZZZZZ"), { ...snap, shareCode: "ZZZZZZZZZ" }));
+  });
+  describe("a page stays with its event", () => {
+    const CODE = "K7Q2M9XPA", fake = { ...snap, eventId: "evil", vpa: "thief@ybl", payeeName: "Thief" };
+    const evil = { ownerUid: "thief", coHostUids: [], vpa: "thief@ybl", payeeName: "Thief", shareCode: CODE };
+    const make = (uid: string, id: string, code: string) => {
+      const db = as(uid), b = writeBatch(db);
+      b.set(doc(db, `events/${id}`), { ownerUid: uid, coHostUids: [], shareCode: code, vpa: "a@b", payeeName: "A" });
+      b.set(doc(db, `shareCodes/${code}`), { eventId: id });
+      return b.commit();
+    };
+    it("a stranger with an event of the same code cannot take the page over", async () => {
+      await assertSucceeds(setDoc(doc(as("owner"), `publicSnapshots/${CODE}`), snap));
+      await assertSucceeds(setDoc(doc(as("thief"), "events/evil"), evil));
+      await assertFails(setDoc(doc(as("thief"), `publicSnapshots/${CODE}`), fake));
+      await assertFails(deleteDoc(doc(as("thief"), `publicSnapshots/${CODE}`)));
+      await assertFails(setDoc(doc(as("thief"), `shareCodes/${CODE}`), { eventId: "evil" }));
+      await assertSucceeds(setDoc(doc(as("owner"), `publicSnapshots/${CODE}`), snap));
+      await assertSucceeds(setDoc(doc(as("cohost"), `publicSnapshots/${CODE}`), snap));
+    });
+    it("a reserved code stays reserved after the page is taken down", async () => {
+      await assertSucceeds(make("asha", "mine", "NEWCQDE23"));
+      const page = { ...snap, eventId: "mine", shareCode: "NEWCQDE23", vpa: "a@b", payeeName: "A" };
+      await assertSucceeds(setDoc(doc(as("asha"), "publicSnapshots/NEWCQDE23"), page));
+      await assertSucceeds(deleteDoc(doc(as("asha"), "publicSnapshots/NEWCQDE23")));
+      await assertFails(make("thief", "evil", "NEWCQDE23"));
+      await assertSucceeds(setDoc(doc(as("thief"), "events/evil"), { ...evil, shareCode: "NEWCQDE23" }));
+      await assertFails(setDoc(doc(as("thief"), "publicSnapshots/NEWCQDE23"), { ...fake, shareCode: "NEWCQDE23" }));
+      await assertSucceeds(setDoc(doc(as("asha"), "publicSnapshots/NEWCQDE23"), page));
+    });
+    it("nobody reserves a code for another's event, reads codes, or lists pages", async () => {
+      await assertFails(setDoc(doc(as("thief"), `shareCodes/${CODE}`), { eventId: "e1" }));
+      await assertFails(getDoc(doc(as("owner"), `shareCodes/${CODE}`)));
+      await assertFails(getDocs(collection(as(null), "publicSnapshots")));
+      await assertFails(getDocs(query(collection(as("owner"), "publicSnapshots"), where("eventId", "==", "e1"))));
+    });
+  });
+  describe("the site's waitlist and visits", () => {
+    // The shapes that tvc-web apps/lifafa/app/api/{waitlist,visit} write.
+    const w = () => ({ name: "Asha", contact: "+919876543210", contactType: "whatsapp", month: "2027-02", guests: 300, pay: "yes", utmSource: "", utmMedium: "", utmCampaign: "", createdAt: serverTimestamp() });
+    const v = () => ({ utmSource: "ig", ref: "", createdAt: serverTimestamp() }), id = "0123456789abcdef0123456789abcdef";
+    it("take what the site sends, and nothing else", async () => {
+      const db = as(null);
+      await assertSucceeds(setDoc(doc(db, "inviteWaitlist/a"), w()));
+      await assertSucceeds(setDoc(doc(db, "inviteWaitlist/b"), { ...w(), contactType: "email", contact: "a@b.in", month: "later" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/c"), { ...w(), contact: "call me" }));
+      await assertFails(setDoc(doc(db, "inviteWaitlist/d"), { ...w(), admin: true }));
+      await assertFails(getDoc(doc(db, "inviteWaitlist/a")));
+      await assertSucceeds(setDoc(doc(db, `inviteVisits/${id}`), v()));
+      await assertFails(setDoc(doc(db, `inviteVisits/${id}`), v()));
+      await assertFails(setDoc(doc(db, "inviteVisits/short"), v()));
+    });
   });
   it("the snapshot cannot carry extra fields such as guest names", async () => {
     await assertFails(setDoc(doc(as("owner"), "publicSnapshots/K7Q2M9XPA"), { ...snap, guests: ["Sunita"] }));
