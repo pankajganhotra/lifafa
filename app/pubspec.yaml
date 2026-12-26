@@ -43,7 +43,7 @@ dependencies:
     git:
       url: https://github.com/pankajganhotra/tvc-core.git
       path: packages/tvc_core
-      ref: e6863186c10b8686680b339344dec3be791a5cfa
+      ref: ed0329cca465987efb715549bb07fdbffa0a2f00
   share_plus: ^13.3.1
   in_app_purchase: ^3.2.3
   qr_flutter: ^4.1.0

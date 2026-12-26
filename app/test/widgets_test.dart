@@ -208,6 +208,26 @@ void main() {
     expect(t.widget<CheckboxListTile>(find.byKey(const Key('tested'))).onChanged, isNull);
   });
 
+  testWidgets('UPI form: empty and wrong name the mistake, right saves and says so', (t) async {
+    final e = LifafaEvent.fromDoc(await db.collection('events').doc(id).get());
+    await pump(t, Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => UpiSetup(event: e))), child: const Text('open')))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('save-upi')));
+    await t.pump();
+    expect(find.text('Enter your UPI ID, like name@okaxis'), findsOneWidget);
+    expect(find.text('Enter the name on the bank account'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('vpa')), 'nope');
+    await t.tap(find.byKey(const Key('save-upi')));
+    await t.pump();
+    expect(find.text('That does not look like a UPI ID'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('vpa')), 'a.k@okaxis');
+    await t.enterText(find.byKey(const Key('payee')), 'Aisha Khan');
+    await t.tap(find.byKey(const Key('save-upi')));
+    await t.pumpAndSettle();
+    expect(find.text('UPI ID saved'), findsOneWidget);
+  });
+
   testWidgets('Share tab is locked while the wishlist is a draft', (t) async {
     await pump(t, EventScreen(eventId: id));
     await t.tap(find.text('Share'));

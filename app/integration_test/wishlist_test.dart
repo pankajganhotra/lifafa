@@ -78,7 +78,10 @@ void main() {
     await t.enterText(find.byKey(const Key('payee')), 'Aisha Mehta');
     await t.pump();
     expect(find.text('That does not look like a UPI ID'), findsOneWidget);
-    expect(t.widget<FilledButton>(find.byKey(const Key('save-upi'))).onPressed, isNull);
+    await t.tap(find.byKey(const Key('save-upi'))); // Save is live, and refuses with the mistake named
+    await t.pump();
+    expect(find.text('That does not look like a UPI ID'), findsOneWidget);
+    expect(find.byKey(const Key('save-upi')), findsOneWidget);
 
     await t.enterText(find.byKey(const Key('vpa')), 'Aisha@OKAxis');
     await t.pump();
